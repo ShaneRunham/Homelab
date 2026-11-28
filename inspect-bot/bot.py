@@ -250,6 +250,16 @@ async def give_strike(interaction: discord.Interaction, member: discord.Member):
     await bot.strikes.open_form(interaction, member)
 
 
+
+@bot.tree.context_menu(name="Give strike")
+@app_commands.guild_only()
+async def give_strike_msg(interaction: discord.Interaction, message: discord.Message):
+    """Message menu > Apps > Give strike: strikes the message's author (same form as the member menu)."""
+    member = message.author if isinstance(message.author, discord.Member) else interaction.guild.get_member(message.author.id)
+    if not member:
+        return await interaction.response.send_message("They're not in the server any more.", ephemeral=True)
+    await bot.strikes.open_form(interaction, member)
+
 @tasks.loop(time=WEEKLY)
 async def weekly():
     if dt.datetime.now(WEEKLY.tzinfo).weekday() != 0:  # Mondays only

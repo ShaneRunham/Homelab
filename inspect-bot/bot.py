@@ -8,6 +8,7 @@ Two things it does besides reporting (2026-11-26):
   "TheirServerName (@RobloxUser)", using the names remembered in names.json (see nicknames.py).
 - Welcome: a Rider Licence card for each join, redrawn VERIFIED when they verify, REVOKED on leave (welcome.py).
 - Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
+- Trades: a button-only board for BLS bikes and quads with private trade threads (trades.py, 2026-11-28).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 It changes nothing else: no roles, channels or messages."""
@@ -29,6 +30,7 @@ import nicknames
 import snapshot
 import strikes
 import suggestions
+import trades
 import welcome
 
 load_dotenv()
@@ -64,6 +66,7 @@ class InspectBot(discord.Client):
         self.names = nicknames.load_names()
         self.suggestions = suggestions.Suggestions(self)
         self.strikes = strikes.Strikes(self)
+        self.trades = trades.Trades(self)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -85,10 +88,12 @@ class InspectBot(discord.Client):
         g = self.guild()
         if g:
             await self.suggestions.ensure_panel(g)
+            await self.trades.ensure_panel(g)
 
     async def on_interaction(self, interaction: discord.Interaction):
-        if not await self.suggestions.handle(interaction):  # suggestion buttons (suggestions.py)
-            await self.strikes.handle(interaction)  # strike-log buttons (strikes.py); commands go to the tree
+        for box in (self.suggestions, self.strikes, self.trades):  # buttons and forms of each feature
+            if await box.handle(interaction):
+                return  # commands go to the tree
 
     async def show_status(self):
         """Profile status: "Watching 41 riders 🏍️", updated as people join and leave."""
@@ -292,6 +297,7 @@ async def suggestion_tick():
     if g:
         try:
             await bot.suggestions.tick(g)
+            await bot.trades.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
 

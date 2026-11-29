@@ -9,6 +9,7 @@ Two things it does besides reporting (2026-11-26):
 - Welcome: a Rider Licence card for each join, redrawn VERIFIED when they verify, REVOKED on leave (welcome.py).
 - Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
 - Trades: a button-only board for BLS bikes and quads with private trade threads (trades.py, 2026-11-28).
+- Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-report (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 It changes nothing else: no roles, channels or messages."""
@@ -25,6 +26,7 @@ from discord import app_commands
 from discord.ext import tasks
 from dotenv import load_dotenv
 
+import checkin
 import checks
 import nicknames
 import snapshot
@@ -67,6 +69,7 @@ class InspectBot(discord.Client):
         self.suggestions = suggestions.Suggestions(self)
         self.strikes = strikes.Strikes(self)
         self.trades = trades.Trades(self)
+        self.checkins = checkin.Checkins(self)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -91,7 +94,7 @@ class InspectBot(discord.Client):
             await self.trades.ensure_panel(g)
 
     async def on_interaction(self, interaction: discord.Interaction):
-        for box in (self.suggestions, self.strikes, self.trades):  # buttons and forms of each feature
+        for box in (self.suggestions, self.strikes, self.trades, self.checkins):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -298,6 +301,7 @@ async def suggestion_tick():
         try:
             await bot.suggestions.tick(g)
             await bot.trades.tick(g)
+            await bot.checkins.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
 

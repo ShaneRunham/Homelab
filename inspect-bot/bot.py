@@ -8,11 +8,12 @@ Two things it does besides reporting (2026-11-26):
   "TheirServerName (@RobloxUser)", using the names remembered in names.json (see nicknames.py).
 - Welcome: a Rider Licence card for each join, redrawn VERIFIED when they verify, REVOKED on leave (welcome.py).
 - Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
-- Trades: a button-only board for BLS bikes and quads with private trade threads (trades.py, 2026-11-28).
+- Trades v2: members type trades in #trades, the bot threads each post, moves stray replies, clears after 7 days;
+  staff apps Move to trades-chat / Remove listing (trades2.py, 2026-11-29, TRADES2=on).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-report (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
-It changes nothing else: no roles, channels or messages."""
+It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py)."""
 import datetime as dt
 import json
 import logging
@@ -32,7 +33,7 @@ import nicknames
 import snapshot
 import strikes
 import suggestions
-import trades
+import trades2
 import welcome
 
 load_dotenv()
@@ -57,7 +58,8 @@ class InspectBot(discord.Client):
         intents = discord.Intents.none()
         intents.guilds = True
         intents.members = True  # for role member counts and bots; a privileged intent (Developer Portal)
-        intents.guild_messages = True  # activity: when someone posts (not what; no message content intent)
+        intents.guild_messages = True  # activity: when someone posts; trades: the post itself
+        intents.message_content = True  # trades v2 names threads from posts (privileged, on since 2026-11-29)
         intents.voice_states = True  # activity: when someone joins voice
         super().__init__(intents=intents, allowed_mentions=NO_PINGS)
         self.tree = app_commands.CommandTree(self)
@@ -68,7 +70,7 @@ class InspectBot(discord.Client):
         self.names = nicknames.load_names()
         self.suggestions = suggestions.Suggestions(self)
         self.strikes = strikes.Strikes(self)
-        self.trades = trades.Trades(self)
+        self.trades = trades2.Trades2(self)
         self.checkins = checkin.Checkins(self)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
@@ -91,7 +93,7 @@ class InspectBot(discord.Client):
         g = self.guild()
         if g:
             await self.suggestions.ensure_panel(g)
-            await self.trades.ensure_panel(g)
+            await self.trades.catch_up(g)
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins):  # buttons and forms of each feature
@@ -111,6 +113,7 @@ class InspectBot(discord.Client):
             await self.show_status()
             if not member.bot:
                 await self.welcome.left(member)  # REVOKED licence in flying-out
+                await self.trades.on_member_left(member)
 
     # --- activity -------------------------------------------------------------
     def saw(self, member):
@@ -121,6 +124,12 @@ class InspectBot(discord.Client):
     async def on_message(self, message: discord.Message):
         if isinstance(message.author, discord.Member):
             self.saw(message.author)
+        await self.trades.on_message(message)
+
+    async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
+        g = self.guild()
+        if g and payload.guild_id == g.id:
+            await self.trades.on_post_deleted(g, payload.message_id)
 
     async def on_voice_state_update(self, member, before, after):
         if after.channel and after.channel != before.channel:
@@ -267,6 +276,20 @@ async def give_strike_msg(interaction: discord.Interaction, message: discord.Mes
     if not member:
         return await interaction.response.send_message("They're not in the server any more.", ephemeral=True)
     await bot.strikes.open_form(interaction, member)
+
+@bot.tree.context_menu(name="Move to trades-chat")
+@app_commands.guild_only()
+async def move_to_trades_chat(interaction: discord.Interaction, message: discord.Message):
+    """Message menu > Apps: staff move chat out of #trades into #trades-chat (trades2.py)."""
+    await bot.trades.move_to_chat(interaction, message)
+
+
+@bot.tree.context_menu(name="Remove listing")
+@app_commands.guild_only()
+async def remove_listing(interaction: discord.Interaction, message: discord.Message):
+    """Message menu > Apps: staff remove a trade post with a reason (DMed, logged in #trade-log)."""
+    await bot.trades.open_remove(interaction, message)
+
 
 @tasks.loop(time=WEEKLY)
 async def weekly():

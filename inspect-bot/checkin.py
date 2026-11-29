@@ -69,15 +69,29 @@ def sort_out(st: dict, c: dict) -> tuple[list[int], list[int], list[int]]:
     return done, missed, twice
 
 
-def card_text(c: dict) -> str:
+BANNER = Path(__file__).resolve().parent / "assets" / "activity_banner.png"
+
+
+def bar(done: int, total: int, n: int = 12) -> str:
+    k = round(n * done / total) if total else 0
+    return "▰" * k + "▱" * (n - k)
+
+
+def card(c: dict) -> discord.Embed:
+    """Style B (Shane 2026-11-29): neon banner, count, progress bar, countdown."""
+    done, total = len(set(c["in"]) & set(c["eligible"])), len(c["eligible"])
     ends = int(c["opened"] + OPEN_DAYS * 86400)
     if c.get("closed"):
-        return (f"## 🎯 Activity check: closed\n**{len(set(c['in']) & set(c['eligible']))}/{len(c['eligible'])}** "
-                "riders checked in. Thanks, see you next month.")
-    return ("## 🎯 Monthly activity check\nPress **✅ I'm active** to stay on the roster.\n"
-            f"Closes <t:{ends}:R> (<t:{ends}:f>).\n\n"
-            f"**{len(set(c['in']) & set(c['eligible']))}/{len(c['eligible'])}** checked in so far\n"
-            "-# Higher Ups and above don't need to check in.")
+        text = (f"## 🎯 Activity check: closed\n**{done}/{total}** riders checked in\n{bar(done, total)}\n\n"
+                "Thanks, see you next month.\n### ⚔ DPGS — Earn your spot.")
+    else:
+        text = ("## 🎯 Monthly activity check\nStill riding with DPGS? Press **✅ I'm active** to stay on the roster.\n\n"
+                f"**{done}/{total}** checked in\n{bar(done, total)}\n\n⏳ Closes <t:{ends}:R>\n"
+                "-# Higher Ups and above don't need to check in · you'll get a DM reminder if you haven't by day 4\n"
+                "### ⚔ DPGS — Earn your spot.")
+    e = discord.Embed(colour=GREY if c.get("closed") else PINK, description=text)
+    e.set_image(url="attachment://activity.png")
+    return e
 
 
 def card_view(c: dict) -> discord.ui.View:
@@ -136,7 +150,7 @@ class Checkins:
             return await say("You're already checked in. ✅")
         c["in"].append(u.id)
         save(self.st)
-        await interaction.response.edit_message(content=f"@everyone\n{card_text(c)}", view=card_view(c),
+        await interaction.response.edit_message(embed=card(c), view=card_view(c),
                                                 allowed_mentions=discord.AllowedMentions.none())
         await interaction.followup.send("✅ You're checked in. Thanks!", ephemeral=True)
 
@@ -149,7 +163,7 @@ class Checkins:
         n = self.st["next"]
         eligible = [m.id for m in g.members if not m.bot and not self.is_staff(m)]
         c = {"n": n, "month": month, "opened": discord.utils.utcnow().timestamp(), "eligible": eligible, "in": []}
-        msg = await ch.send(f"@everyone\n{card_text(c)}", view=card_view(c),
+        msg = await ch.send("@everyone", embed=card(c), view=card_view(c), file=discord.File(BANNER, "activity.png"),
                             allowed_mentions=discord.AllowedMentions(everyone=True))
         c.update(msg=msg.id, channel=ch.id)
         self.st["checks"][str(n)] = c
@@ -178,7 +192,7 @@ class Checkins:
         ch = g.get_channel(c["channel"])
         try:
             msg = await ch.fetch_message(c["msg"])
-            await msg.edit(content=card_text(c), view=card_view(c), allowed_mentions=discord.AllowedMentions.none())
+            await msg.edit(embed=card(c), view=card_view(c), allowed_mentions=discord.AllowedMentions.none())
         except (discord.HTTPException, AttributeError):
             log.warning("checkin: couldn't close the card for #%s", c["n"])
         rep = self.channel(g, REPORT)

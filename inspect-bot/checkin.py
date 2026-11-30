@@ -18,6 +18,8 @@ from zoneinfo import ZoneInfo
 
 import discord
 
+import stafflog
+
 from cards import house
 from suggestions import STAFF_FLOOR
 
@@ -189,7 +191,7 @@ class Checkins:
             await msg.edit(embed=card(c), view=card_view(c), allowed_mentions=discord.AllowedMentions.none())
         except (discord.HTTPException, AttributeError):
             log.warning("checkin: couldn't close the card for #%s", c["n"])
-        rep = self.channel(g, REPORT)
+        rep = await stafflog.target(self.bot, g, "activity")
         if not rep:
             return
         done, missed, twice = sort_out(self.st, c)

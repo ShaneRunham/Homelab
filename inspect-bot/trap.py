@@ -13,6 +13,8 @@ import os
 
 import discord
 
+import stafflog
+
 from suggestions import STAFF_FLOOR
 
 CHANNEL = "trap"
@@ -78,7 +80,7 @@ class Trap:
             log.warning("trap: couldn't ban %s: %s", m, e)
             done = f"⚠️ Couldn't remove them: {e}"
         log.info("trap: %s %s", done, m)
-        ch = self.report_channel(g)
+        ch = await stafflog.target(self.bot, g, "trap")
         if ch:
             e = discord.Embed(colour=RED, title=f"🪤 Spam trap · {m}"[:256], description=f">>> {snippet(message.content)}")
             e.add_field(name="Who", value=f"{m.mention} · `{m.id}`").add_field(

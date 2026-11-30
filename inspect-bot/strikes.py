@@ -17,6 +17,8 @@ from pathlib import Path
 
 import discord
 
+import stafflog
+
 from suggestions import STAFF_FLOOR
 
 FILE = Path(__file__).resolve().parent / "strikes.json"
@@ -211,7 +213,7 @@ class Strikes:
         save(self.st)
         count = len(active(self.st, member.id, now))
         label, ping = step(count)
-        ch = self.channel(g, LOG)
+        ch = await stafflog.target(self.bot, g, "strikes")
         if ch:
             hu = discord.utils.get(g.roles, name=STAFF_FLOOR)
             text = f"🚨 {hu.mention if hu else 'Staff'}: **{member.display_name}** is on {count} strikes. **{label}.**" \

@@ -260,3 +260,15 @@ def trap(g) -> discord.Embed:
                  "automatically**, and your recent messages are deleted.\n\n"
                  f"Looking for the chat? It's {ch(g, 'main-chat')}.",
                  footer="DPGS · Staff are exempt")
+
+
+# --- 🧾 staff log (2026-11-30): one channel, a thread per log ----------------------------------------
+def staff_log(g) -> discord.Embed:
+    return house(STAFF, "🧾 STAFF LOG", "Every log, one channel",
+                 "Each kind of log has its own thread here. Open one, or **Follow** the ones you care about.\n\n"
+                 "🛡️ **Mod log** · deleted and edited messages, nicknames, kicks, bans, leaves\n"
+                 "⚠️ **Strikes** · strikes given and removed, plus the strikes guide\n"
+                 "💱 **Trades** · 🚩 reports (Uphold / Dismiss), removed listings, trade bans, plus the trades guide\n"
+                 "🪤 **Spam trap** · accounts removed by the trap\n"
+                 "🎯 **Activity checks** · the monthly check-in report and 📨 Nudge",
+                 footer="DPGS · Higher Ups and above · testing still goes in bot-testing")

@@ -14,6 +14,8 @@ Two things it does besides reporting (2026-11-26):
   Trade ban (staff) and Trades profile, thread renames after edits (2026-11-30).
 - Levels: XP for chat, voice and media clips, /rank card, /leaderboard, level badges, weekly top riders (levels.py,
   2026-11-30, LEVELS=silent|on; replaces Arcane).
+- Staff log: #staff-log with a thread per log (stafflog.py); mod log of deletes, edits, nicknames, kicks,
+  bans and leaves (modlog.py, 2026-11-30).
 - Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
 - Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
   into the post's thread (media.py, 2026-11-30, MEDIA=on).
@@ -22,6 +24,7 @@ Two things it does besides reporting (2026-11-26):
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
 (media.py)."""
+import asyncio
 import datetime as dt
 import json
 import logging
@@ -48,6 +51,7 @@ import trades2
 import media
 import trap
 import levels
+import modlog
 import welcome
 
 load_dotenv()
@@ -76,6 +80,7 @@ class InspectBot(discord.Client):
         intents.message_content = True  # trades v2 names threads from posts (privileged, on since 2026-11-29)
         intents.voice_states = True  # activity: when someone joins voice
         intents.guild_scheduled_events = True  # rideout events cancelled in Discord itself (announce.py)
+        intents.moderation = True  # mod log: bans and unbans (modlog.py)
         super().__init__(intents=intents, allowed_mentions=NO_PINGS)
         self.tree = app_commands.CommandTree(self)
         data = json.loads(ACTIVITY.read_text()) if ACTIVITY.exists() else {}
@@ -88,6 +93,7 @@ class InspectBot(discord.Client):
         self.trades = trades2.Trades2(self)
         self.media = media.Media(self)
         self.levels = levels.Levels(self)
+        self.modlog = modlog.ModLog(self)
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
@@ -136,6 +142,7 @@ class InspectBot(discord.Client):
 
     async def on_member_remove(self, member):
         if member.guild == self.guild():
+            asyncio.create_task(self.modlog.on_member_remove(member))
             await self.show_status()
             if not member.bot:
                 await self.welcome.left(member)  # REVOKED licence in arrivals
@@ -171,6 +178,19 @@ class InspectBot(discord.Client):
         g = self.guild()
         if g and payload.guild_id == g.id:
             await self.trades.on_post_deleted(g, payload.message_id)
+            asyncio.create_task(self.modlog.on_delete(payload))
+
+    async def on_message_edit(self, before, after):
+        if after.guild == self.guild():
+            asyncio.create_task(self.modlog.on_edit(before, after))
+
+    async def on_member_ban(self, g, user):
+        if g == self.guild():
+            asyncio.create_task(self.modlog.on_ban(g, user))
+
+    async def on_member_unban(self, g, user):
+        if g == self.guild():
+            asyncio.create_task(self.modlog.on_unban(g, user))
 
     async def on_voice_state_update(self, member, before, after):
         if after.channel and after.channel != before.channel:
@@ -197,6 +217,7 @@ class InspectBot(discord.Client):
     async def on_member_update(self, before, after):
         if after.bot or after.guild != self.guild():
             return
+        asyncio.create_task(self.modlog.on_member_update(before, after))
         if welcome.verified(after) and not welcome.verified(before):
             await self.welcome.verified_now(after)  # their welcome licence turns VERIFIED
         if before.nick == after.nick:

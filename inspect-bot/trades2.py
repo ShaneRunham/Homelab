@@ -28,6 +28,8 @@ from pathlib import Path
 import aiohttp
 import discord
 
+import stafflog
+
 import traderank as tr
 from nicknames import roblox_username
 from suggestions import STAFF_FLOOR
@@ -444,7 +446,7 @@ class Trades2:
         save(self.st)
         await interaction.response.defer(ephemeral=True, thinking=True)
         g = interaction.guild
-        ch = self.channel(g, LOG)
+        ch = await stafflog.target(self.bot, g, "trades")
         dupe = bool(re.search(r"\bdup", why, re.I))
         if ch:
             rid = str(max([int(k) for k in self.st["reports"]] + [0]) + 1)
@@ -709,7 +711,7 @@ class Trades2:
             told = "They've been sent a DM."
         except discord.HTTPException:
             told = "Their DMs are closed."
-        ch = self.channel(g, LOG)
+        ch = await stafflog.target(self.bot, g, "trades")
         if ch:
             e = discord.Embed(colour=GREY if lift else UPHELD,
                               title=f"{'✅ Trade ban lifted' if lift else '⛔ Trade banned'} · {member.display_name}"[:256],
@@ -809,7 +811,7 @@ class Trades2:
             told = "They've been sent a DM."
         except discord.HTTPException:
             told = "Their DMs are closed."
-        ch = self.channel(g, LOG)
+        ch = await stafflog.target(self.bot, g, "trades")
         if ch:
             e = discord.Embed(colour=GREY, title=f"🛡️ Listing removed · {message.author.display_name}"[:256],
                               description=f"**Why:** {why}\n\n>>> {(message.content or '(no text)')[:900]}")

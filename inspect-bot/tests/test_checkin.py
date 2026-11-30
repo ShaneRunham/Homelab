@@ -41,7 +41,7 @@ class Report(unittest.TestCase):
     def test_card_counts_only_eligible(self):
         c = {"n": 1, "opened": 1_800_000_000, "eligible": [1, 2], "in": [1, 99]}
         self.assertIn("**1/2**", ck.card(c).description)
-        self.assertEqual("Closed", ck.card(dict(c, closed=True)).title)
+        self.assertIn("closed", ck.card(dict(c, closed=True)).description)
         self.assertEqual(ck.bar(17, 35), "▰" * 6 + "▱" * 6)
 
     def test_off_by_default(self):

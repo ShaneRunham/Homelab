@@ -21,6 +21,8 @@ from pathlib import Path
 
 import discord
 
+import cards
+
 FILE = Path(__file__).resolve().parent / "suggestions.json"
 PUBLIC, QUEUE, BLS = "suggestions", "suggestion-queue", "bls-suggestions"  # channel names end with these
 STAFF_FLOOR = "Higher Ups"  # this role and every role above it count as staff
@@ -159,15 +161,6 @@ def queue_view(item: dict) -> discord.ui.View:
     if item["cat"] == "bls" and s not in ("bls", "binned", "duplicate", "denied"):
         b.append(btn("Pass to BLS", f"sg:pass:{n}", discord.ButtonStyle.primary, "📨"))
     return view(*b)
-
-
-PANEL_TEXT = ("## 💡 Got an idea for DPGS?\n"
-              "Ideas for our **Discord**, **rideouts & events**, **ranks & tryouts**, or **Bike Life Society**.\n"
-              "1. Press the button and fill in the form. Say *why* it would help.\n"
-              "2. Staff check every idea before it's posted here.\n"
-              "3. Vote 👍 / 👎 and chat in the thread. After 7 days the best ones go to staff.\n"
-              "-# BLS ideas go to BLS staff through our in-game mod. We can't promise they'll be added, that's up to BLS. "
-              "Verified members, 7+ days in the server, one suggestion a day.")
 
 
 def panel_view() -> discord.ui.View:
@@ -403,7 +396,7 @@ class Suggestions:
                 return
             except discord.NotFound:
                 pass
-        msg = await ch.send(PANEL_TEXT, view=panel_view())
+        msg = await ch.send(embed=cards.suggestions_panel(), view=panel_view())
         try:
             await msg.pin()
         except discord.HTTPException:

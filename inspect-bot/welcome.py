@@ -16,6 +16,7 @@ from pathlib import Path
 import discord
 
 import licence
+from cards import house
 
 FILE = Path(__file__).resolve().parent / "welcome.json"
 PINK, GREY = 0xFF286E, 0x5C5F66
@@ -52,20 +53,19 @@ async def avatar(member) -> bytes:
 
 def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
     ver, rules, ride, main = channel(g, VERIFY), channel(g, RULES), channel(g, RIDEOUTS), channel(g, MAIN)
-    lines = ["## 🏍️ Welcome to DPGS",
-             "You just rolled into **DontPanicGangers!**, a crew built on skill, loyalty and discipline. "
-             "No shortcuts, no passengers. 💯",
-             "### 🚦 Get rolling"]
+    rows = []
     if ver:
-        lines.append(f"✅ **Unlock the server:** {ver.mention}")
+        rows.append(f"✅ **Unlock the server:** {ver.mention}")
     if rules:
-        lines.append(f"📕 **Read the rules and find the server map:** {rules.mention}")
+        rows.append(f"📕 **Read the rules and find the server map:** {rules.mention}")
     if ride:
-        lines.append(f"🏍️ **Catch a rideout:** {ride.mention}")
+        rows.append(f"🏍️ **Catch a rideout:** {ride.mention}")
     if main:
-        lines.append(f"💬 **Say what's up:** {main.mention}")
-    lines.append("### ⚔ DPGS — Earn your spot.")
-    e = discord.Embed(colour=PINK, description="\n".join(lines))
+        rows.append(f"💬 **Say what's up:** {main.mention}")
+    e = house(PINK, "🛬 NEW RIDER", "Welcome to DPGS",
+              "You just rolled into **DontPanicGangers!**, a crew built on skill, loyalty and discipline. "
+              "No shortcuts, no passengers. 💯", [("🚦 Get rolling", "\n".join(rows), False)] if rows else (),
+              logo=False)
     e.set_image(url="attachment://licence.png")
     v = discord.ui.View()
     if ver:
@@ -123,8 +123,8 @@ class Welcome:
         rec = self.st.pop(str(member.id), None)
         number = rec["number"] if rec else riders(member.guild) + 1
         left_now = riders(member.guild)
-        e = discord.Embed(colour=GREY, description=f"🛫 **{member.display_name}** has flown out. Licence revoked. "
-                                                   f"{left_now} riders left.")
+        e = house(GREY, "🛫 RIDER LEFT", None, f"**{member.display_name}** has flown out. Licence revoked. "
+                                              f"{left_now} riders left.", logo=False)
         e.set_image(url="attachment://licence.png")
         try:
             await ch.send(embed=e, file=await self.card(member, number, "verified", revoked=True),

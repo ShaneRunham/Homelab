@@ -119,7 +119,8 @@ def bullets(text: str) -> str:
 def post_text(d: dict, role, host, now) -> str:
     """Styles A and B: the message as BLS staff write theirs."""
     T, b = TYPES[d["type"]], d["style"] == "b"
-    lines = [f"# {EMOJI['dpgs'] if b else T['emoji']} {d['title']}"]
+    title = "Poll" if d["type"] == "poll" else d["title"]  # a poll's question is already in the poll box
+    lines = [f"# {EMOJI['dpgs'] if b else T['emoji']} {title}"]
     if role:
         lines.append(f"[{role.mention}]")
     body = d.get("body", "").strip()

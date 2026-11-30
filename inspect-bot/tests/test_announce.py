@@ -61,6 +61,10 @@ class Text(unittest.TestCase):
         self.assertIn(f"- {an.EMOJI['dpgs_3']} **Host:** <@7>", t)
         self.assertTrue(t.endswith(f"React {an.EMOJI['dpgs_yes']} if you're coming!"))
 
+    def test_poll_heading_is_not_the_question(self):
+        d = {"type": "poll", "style": "a", "title": "Where to?", "body": "Vote below"}
+        self.assertEqual(an.post_text(d, None, None, NOW), "# 🗳️ Poll\n\nVote below")
+
     def test_emojify_leaves_full_form(self):
         full = an.EMOJI["dpgs_1"]
         self.assertEqual(an.emojify(f"{full} :dpgs_2: :nope:"), f"{full} {an.EMOJI['dpgs_2']} :nope:")

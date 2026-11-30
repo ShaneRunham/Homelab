@@ -10,10 +10,13 @@ Two things it does besides reporting (2026-11-26):
 - Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
 - Trades v2: members type trades in #trades, the bot threads each post, moves stray replies, clears after 7 days;
   staff apps Move to trades-chat / Remove listing (trades2.py, 2026-11-29, TRADES2=on).
+- Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
+  into the post's thread (media.py, 2026-11-30, MEDIA=on).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
-It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py)."""
+It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
+(media.py)."""
 import datetime as dt
 import json
 import logging
@@ -37,6 +40,7 @@ import snapshot
 import strikes
 import suggestions
 import trades2
+import media
 import welcome
 
 load_dotenv()
@@ -74,6 +78,7 @@ class InspectBot(discord.Client):
         self.suggestions = suggestions.Suggestions(self)
         self.strikes = strikes.Strikes(self)
         self.trades = trades2.Trades2(self)
+        self.media = media.Media(self)
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
         self.selfroles = selfroles.SelfRoles()
@@ -134,6 +139,7 @@ class InspectBot(discord.Client):
         if isinstance(message.author, discord.Member):
             self.saw(message.author)
         await self.trades.on_message(message)
+        await self.media.on_message(message)
 
     async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
         g = self.guild()

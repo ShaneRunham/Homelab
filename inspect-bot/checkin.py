@@ -2,7 +2,7 @@
 
 First Sunday of each month at 19:00 UK the bot posts a card in #🎯・activity-check with @everyone and a
 ✅ I'm active button (a live "x/y checked in" count). Day 4: a DM reminder to everyone who hasn't pressed it.
-Day 7: the card closes and a report goes to #📋・bot-report: ✅ checked in / ❌ didn't / ⚫ missed this one and the
+Day 7: the card closes and a report goes to #🧪・bot-testing: ✅ checked in / ❌ didn't / ⚫ missed this one and the
 last one too, with a 📨 Nudge button that DMs the ❌s. Only the button counts (not chat or voice). Higher Ups and
 above are exempt, as are bots and anyone who joined after the check opened. The bot never kicks or removes roles.
 Off unless CHECKINS=on in .env. State: checkins.json (gitignored). Buttons: "ck:<action>:<number>".
@@ -22,7 +22,7 @@ from cards import house
 from suggestions import STAFF_FLOOR
 
 FILE = Path(__file__).resolve().parent / "checkins.json"
-CHANNEL, REPORT = "activity-check", "bot-report"
+CHANNEL, REPORT = "activity-check", "bot-testing"  # renamed from bot-report 2026-11-30
 UK = ZoneInfo("Europe/London")
 POST_HOUR, REMIND_DAYS, OPEN_DAYS = 19, 4, 7
 PINK, GREY = 0xFF286E, 0x5C5F66

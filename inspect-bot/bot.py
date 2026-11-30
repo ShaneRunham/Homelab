@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Inspection bot for one Discord server. /inspect (or every Monday 10:00) checks roles, permissions, bots,
-channels, safety settings and member activity and posts the report in #bot-report.
+channels, safety settings and member activity and posts the report in #bot-testing.
 Two things it does besides reporting (2026-11-26):
 - Activity: notes when each member last sent a message or joined voice (times only, never message content),
   kept in activity.json, so the report can list members quiet for 2+ weeks.
@@ -10,7 +10,7 @@ Two things it does besides reporting (2026-11-26):
 - Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
 - Trades v2: members type trades in #trades, the bot threads each post, moves stray replies, clears after 7 days;
   staff apps Move to trades-chat / Remove listing (trades2.py, 2026-11-29, TRADES2=on).
-- Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-report (checkin.py, CHECKINS=on).
+- Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py)."""
@@ -42,7 +42,7 @@ import welcome
 load_dotenv()
 TOKEN = os.environ["INSPECT_BOT_TOKEN"]
 GUILD_ID = int(os.environ.get("GUILD_ID") or 0)
-REPORT_CHANNEL = os.environ.get("REPORT_CHANNEL", "bot-report")
+REPORT_CHANNEL = os.environ.get("REPORT_CHANNEL", "bot-testing")
 WEEKLY = dt.time(10, 0, tzinfo=ZoneInfo("Europe/London"))
 BACKUP_AT = dt.time(4, 0, tzinfo=ZoneInfo("Europe/London"))  # Sundays: snapshot.py layout backup
 WEEKLY_ON = os.environ.get("WEEKLY_REPORT", "on") != "off"  # Shane turned it off 2026-11-27; /inspect still works

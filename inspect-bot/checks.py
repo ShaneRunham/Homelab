@@ -114,12 +114,16 @@ def bots_section(guild: discord.Guild) -> Section:
     return s
 
 
+PUBLIC_CATEGORY = "START HERE"  # its channels are meant for people who haven't verified yet
+
+
 def channels_section(guild: discord.Guild, now: dt.datetime) -> Section:
     s = Section("Channels")
     everyone = guild.default_role
     text = [c for c in guild.channels if c.type in TEXT_TYPES]
 
-    open_to_all = [c for c in text if c.permissions_for(everyone).view_channel]
+    public = [c for c in text if getattr(c, "category", None) and PUBLIC_CATEGORY in c.category.name]  # open on purpose (Shane)
+    open_to_all = [c for c in text if c.permissions_for(everyone).view_channel and c not in public]
     verified = [r for r in guild.roles if "verified" in r.name.lower() and "unverified" not in r.name.lower()]
     if verified and len(open_to_all) > 3:
         s.add(AMBER, f"{plural(len(open_to_all), 'channel')} visible to unverified members (@everyone): "

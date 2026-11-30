@@ -95,6 +95,15 @@ class Checks(unittest.TestCase):
         self.assertIn("visible to unverified", texts)
         self.assertIn("#old", texts)
 
+    def test_start_here_channels_are_public_on_purpose(self):
+        everyone = role("@everyone", 0, default=True)
+        verified = role("Verified", 1)
+        chans = [channel(f"c{i}") for i in range(5)]
+        for c in chans:
+            c.category = NS(name="━━ 🛬 START HERE ━━")
+        s = checks.channels_section(guild([everyone, verified], channels=chans), NOW)
+        self.assertFalse(any("visible to unverified" in t for _, t in s.findings))
+
     def test_override_giving_everyone_webhooks_is_red(self):
         everyone = role("@everyone", 0, default=True)
         ow = discord.PermissionOverwrite(manage_webhooks=True)

@@ -2,7 +2,8 @@
 
 A message with a photo/video upload, or a clip link (TikTok, YouTube, Twitch clips, Medal, Streamable, Outplayed,
 Instagram, Kick), gets a public thread named from its caption ("Night run on the R1 · Jdot") or what it is
-("🎬 Video · Jdot"). The same person posting again within BURST seconds is one set: no second thread.
+("🎬 Video · Jdot"), with a "💬 Talk about this post here" first line. Uploads with no caption from the same person
+within BURST seconds are one set (a photo dump): no second thread. A caption or clip link always gets its own.
 GIFs (picker links, stickers) are allowed but get no thread. Anything else is chat: deleted, with a note that goes
 after 10 s pointing to the threads and #main-chat. A reply to a post typed in the channel is moved into that post's
 thread (webhook, same name and avatar); a reply to an older post without a thread opens one first.
@@ -63,12 +64,27 @@ def kind(content: str, attachments: list, stickers: bool = False) -> str:
     return "chat"
 
 
+STARTER = "💬 Talk about this post here."
+
+
+def caption(content: str) -> str:
+    """The first line with words left after links, mentions, custom emoji and markdown are taken out."""
+    for line in (content or "").splitlines():
+        s = re.sub(r"<a?:\w+:\d+>|<[@#&!]+\d+>|https?://\S+", "", line)
+        s = re.sub(r"\s+", " ", re.sub(r"[*_~`|>#]", "", s)).strip(" -•·:")
+        if s:
+            return s
+    return ""
+
+
+def grouped(what: str, content: str, since_last: float) -> bool:
+    """Part of a photo dump: an upload with no caption soon after the same person's last post."""
+    return what in ("photo", "video") and not caption(content) and since_last < BURST
+
+
 def thread_name(content: str, what: str, author: str) -> str:
-    """The caption's first line without links, mentions and markdown, else "🎬 Video"; then " · author"."""
-    first = next((l for l in (content or "").splitlines() if l.strip()), "")
-    s = re.sub(r"<a?:\w+:\d+>|<[@#&!]+\d+>|https?://\S+", "", first)
-    s = re.sub(r"\s+", " ", re.sub(r"[*_~`|>#]", "", s)).strip(" -•·:")
-    text = s or {"photo": "📸 Photo", "video": "🎬 Video", "clip": "🎬 Clip"}[what]
+    """The caption, else "🎬 Video"; then " · author"."""
+    text = caption(content) or {"photo": "📸 Photo", "video": "🎬 Video", "clip": "🎬 Clip"}[what]
     tail = f" · {author}"
     room = 100 - len(tail)
     if len(text) > room:
@@ -132,12 +148,13 @@ class Media:
 
     async def new_post(self, message: discord.Message, content: str, what: str):
         m, now = message.author, time.time()
-        if now - self.last.get(m.id, 0) < BURST:
-            self.last[m.id] = now  # same set: keep the window open, no second thread
+        dump = grouped(what, content, now - self.last.get(m.id, 0))
+        self.last[m.id] = now  # a dump keeps its window open
+        if dump:
             return
-        self.last[m.id] = now
         name = thread_name(content, what, m.display_name)
-        await message.create_thread(name=name, auto_archive_duration=4320, reason="Media post")
+        thread = await message.create_thread(name=name, auto_archive_duration=4320, reason="Media post")
+        await thread.send(STARTER)
         log.info("media: %s posted %s", m.display_name, name)
 
     async def move_reply(self, message: discord.Message, ref: int) -> bool:

@@ -36,6 +36,17 @@ class Kind(unittest.TestCase):
         self.assertEqual(md.kind("lol https://example.com https://tenor.com/view/x", []), "chat")
 
 
+class Burst(unittest.TestCase):
+    def test_dump_groups_uncaptioned_uploads(self):
+        self.assertTrue(md.grouped("photo", "", 30))
+        self.assertFalse(md.grouped("photo", "", md.BURST + 1))
+
+    def test_caption_or_clip_gets_its_own(self):
+        self.assertFalse(md.grouped("photo", "second bike", 30))
+        self.assertFalse(md.grouped("clip", "https://vm.tiktok.com/x", 30))
+        self.assertFalse(md.grouped("clip", "https://vm.tiktok.com/x PROD BY <@5>", 30))
+
+
 class Names(unittest.TestCase):
     def test_caption(self):
         self.assertEqual(md.thread_name("**Night run** on the R1 https://vm.tiktok.com/x\nmore", "clip", "Jdot"),
@@ -45,6 +56,7 @@ class Names(unittest.TestCase):
         self.assertEqual(md.thread_name("", "video", "Jdot"), "🎬 Video · Jdot")
         self.assertEqual(md.thread_name("https://youtu.be/x", "clip", "Jdot"), "🎬 Clip · Jdot")
         self.assertEqual(md.thread_name("<@123> <:dpgs:1>", "photo", "Jdot"), "📸 Photo · Jdot")
+        self.assertEqual(md.thread_name("https://vm.tiktok.com/x PROD BY <@5>", "clip", "ShowTime"), "PROD BY · ShowTime")
 
     def test_length(self):
         n = md.thread_name("x" * 200, "photo", "Jdot")

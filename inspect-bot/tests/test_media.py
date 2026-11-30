@@ -48,6 +48,11 @@ class Burst(unittest.TestCase):
 
 
 class Names(unittest.TestCase):
+    def test_mentions_become_names(self):
+        msg = NS(mentions=[NS(id=5, display_name="❄️")], role_mentions=[NS(id=9, name="Rideouts")])
+        c = md.names("https://vm.tiktok.com/x PROD BY <@5> for <@&9> <@!5>", msg)
+        self.assertEqual(md.thread_name(c, "clip", "ShowTime"), "PROD BY ❄️ for Rideouts ❄️ · ShowTime")
+
     def test_caption(self):
         self.assertEqual(md.thread_name("**Night run** on the R1 https://vm.tiktok.com/x\nmore", "clip", "Jdot"),
                          "Night run on the R1 · Jdot")

@@ -98,10 +98,19 @@ def chat_note(member: discord.Member, chat) -> str:
             "-# This note goes in 10 seconds.")
 
 
+def names(content: str, message) -> str:
+    """Mentions as plain names, so a caption like "PROD BY @❄️" keeps the name in the thread title."""
+    for u in getattr(message, "mentions", []):
+        content = re.sub(rf"<@!?{u.id}>", u.display_name, content)
+    for r in getattr(message, "role_mentions", []):
+        content = content.replace(f"<@&{r.id}>", r.name)
+    return content
+
+
 def parts(message: discord.Message):
     """Content and attachments, including a forwarded message's."""
     snaps = getattr(message, "message_snapshots", None) or []
-    content = "\n".join([message.content or ""] + [s.content or "" for s in snaps])
+    content = names("\n".join([message.content or ""] + [s.content or "" for s in snaps]), message)
     files = list(message.attachments) + [a for s in snaps for a in s.attachments]
     return content, files, bool(message.stickers or any(getattr(s, "stickers", None) for s in snaps))
 

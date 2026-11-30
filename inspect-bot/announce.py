@@ -8,7 +8,7 @@
 
 /announce type:<…> [ping] [channel] opens a form, then shows an ephemeral preview (real role pills and channel links)
 with Post it / Edit / Cancel. Nothing is posted until Post it. Polls are native Discord polls (post style only).
-Staff = Higher Ups and above. While .env ANNOUNCE_USERS is set (comma-separated ids), only those people can use it.
+Staff = Higher Ups and above, plus the + role. While .env ANNOUNCE_USERS is set (comma-separated ids), only those people can use it.
 Buttons carry their own ids ("an:<action>:<…>"); drafts live in memory, RSVPs in announce.json (gitignored).
 """
 from __future__ import annotations
@@ -30,6 +30,7 @@ EMOJI = json.loads((Path(__file__).resolve().parent / "assets/brand/emoji/ids.js
 LOGO_URL = "https://cdn.discordapp.com/emojis/" + EMOJI["dpgs"].rstrip(">").split(":")[-1] + ".png?size=256"
 UK = ZoneInfo("Europe/London")
 FOOTER = "DPGS Staff · Earn your spot"
+ALSO_ALLOWED = ("+",)  # roles below Higher Ups that may still announce (Shane, 2026-11-30)
 STYLES = {"a": "Post", "b": "Post + DPGS emoji", "card": "Card"}
 TYPES = {  # key -> what it looks like, who it pings and where it goes by default (channel name ending)
     "news": dict(name="📢 News", label="📢 CREW NEWS", emoji="📢", colour=0xFF286E, role="Announcements",
@@ -249,7 +250,8 @@ class Announce:
         if only:
             return member.id in only
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
-        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+        return (member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+                or any(r.name in ALSO_ALLOWED for r in member.roles))
 
     @staticmethod
     def role(g: discord.Guild, d: dict):

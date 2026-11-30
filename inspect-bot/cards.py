@@ -207,3 +207,26 @@ def suggestions_panel(g=None) -> discord.Embed:
                  [("Good to know", "BLS ideas go to BLS staff through our in-game mod. We can't promise they'll be "
                                    "added, that's up to BLS.\n-# Verified members, 7+ days in the server, "
                                    "one suggestion a day.", False)])
+
+
+# --- ✅ verification (2026-11-30, Shane: replaces his hand-written pinned message) ----------------------
+def verification(g) -> discord.Embed:
+    """Sits under Bloxlink's Verify panel, so the button is "above"."""
+    return house(GREEN, "✅ VERIFICATION", "Verify to unlock DPGS",
+                 "Link your Discord to your **Roblox account** and the whole server opens up. "
+                 "Your name changes to your Roblox one, e.g. `Rider (@Rider123)`.\n\n" + steps([
+                     "Press **Verify with Bloxlink** above ⬆️",
+                     "Log in with Discord and pick your **Roblox account**",
+                     "Prove it's yours: **join the verification game** (easiest) or paste the code into your "
+                     "Roblox **About**",
+                     "Come back here. Your roles and name update by themselves ✅"]),
+                 [("Problems?", "**Nothing happened?** On mobile it opens in your browser. Finish there, then press "
+                                "Verify again\n"
+                                "**\"Already verified\"?** You've used Bloxlink before. Press Verify again or type "
+                                "`/verify`\n"
+                                "**Wrong Roblox account?** Type `/verify` here after changing it at **blox.link** › "
+                                "Linked Accounts\n"
+                                "**Name didn't change?** Give it a few seconds. Still wrong? Ping a staff member", False),
+                  ("🔒 Stay safe", "Bloxlink **never** asks for your Roblox password. Anything that does is a scam",
+                   False)],
+                 footer="DPGS · Earn your spot · stuck? ping a staff member")

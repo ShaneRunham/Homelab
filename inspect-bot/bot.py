@@ -30,6 +30,7 @@ from dotenv import load_dotenv
 import announce
 import checkin
 import checks
+import giveaway
 import nicknames
 import selfroles
 import snapshot
@@ -76,6 +77,7 @@ class InspectBot(discord.Client):
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
         self.selfroles = selfroles.SelfRoles()
+        self.giveaways = giveaway.Giveaways(self, self.announce.allowed)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -92,6 +94,8 @@ class InspectBot(discord.Client):
             weekly_backup.start()
         if not suggestion_tick.is_running():
             suggestion_tick.start()
+        if not giveaway_tick.is_running():
+            giveaway_tick.start()
         await self.set_up()
         await self.show_status()
         g = self.guild()
@@ -100,7 +104,8 @@ class InspectBot(discord.Client):
             await self.trades.catch_up(g)
 
     async def on_interaction(self, interaction: discord.Interaction):
-        for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles):  # buttons and forms of each feature
+        for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
+                    self.giveaways):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -277,6 +282,23 @@ async def announce_cmd(interaction: discord.Interaction, type: app_commands.Choi
     await bot.announce.start(interaction, type.value, ping, channel, everyone)
 
 
+@bot.tree.command(name="giveaway", description="Start a giveaway (you see a preview first)")
+@app_commands.describe(ping="Ping the Giveaways role (default: yes)", channel="Post somewhere else instead")
+@app_commands.default_permissions(manage_messages=True)
+@app_commands.guild_only()
+async def giveaway_cmd(interaction: discord.Interaction, ping: bool = True, channel: discord.TextChannel | None = None):
+    """/giveaway (giveaway.py): form, ephemeral preview, then Post it."""
+    await bot.giveaways.start(interaction, ping, channel)
+
+
+@bot.tree.context_menu(name="Manage giveaway")
+@app_commands.default_permissions(manage_messages=True)
+@app_commands.guild_only()
+async def manage_giveaway(interaction: discord.Interaction, message: discord.Message):
+    """Message menu › Apps: end now, cancel, or reroll one winner (giveaway.py)."""
+    await bot.giveaways.open_manage(interaction, message)
+
+
 @bot.tree.context_menu(name="Give strike")
 @app_commands.guild_only()
 async def give_strike(interaction: discord.Interaction, member: discord.Member):
@@ -344,6 +366,16 @@ async def suggestion_tick():
             await bot.checkins.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
+
+
+@tasks.loop(seconds=30)
+async def giveaway_tick():
+    g = bot.guild()
+    if g:
+        try:
+            await bot.giveaways.tick(g)
+        except Exception:
+            log.exception("giveaway tick failed")
 
 
 @tasks.loop(minutes=10)

@@ -131,18 +131,25 @@ def trades(g) -> discord.Embed:
                  steps(["**Post** what you've got, what you want, or both. One line is fine:\n"
                         "`Trading Jason · LF 70th`",
                         "**Offers go in the thread** the bot opens on your post, or in DMs.",
-                        "**Sorted?** Press ✅ Done. Posting again replaces your last post, so that's your bump."]),
+                        "**Traded?** Press 🤝 and the other person confirms. **✅ All gone** closes it. "
+                        "Posting again replaces your last post, so that's your bump."]),
                  [("Rules", "Bikes and quads only · one post an hour · screenshots welcome\n"
                             f"Chat goes in {ch(g, 'trades-chat')}\n"
+                            "**No cross trading.** Robux, real money or other games = BLS trade ban, even just asking\n"
                             "Always use the **in-game trade pop-up**. Never hand a bike over first\n"
-                            "Something dodgy? **🚩 Report** in the thread", False)],
+                            "Trades are final. Check before you accept\n"
+                            "Something dodgy? **🚩 Report** in the thread", False),
+                  ("Trader ranks", "Confirmed trades earn a rank: 🟤 **Certi Trader** 10 trades · 5 people › "
+                                   "⚪ **Pro Trader** 25 · 10 › 🟡 **Trade Boss** 50 · 15. Check yours with `/trades`",
+                   False)],
                  footer="DPGS · Posts clear after 7 days")
 
 
 def trades_chat(g) -> discord.Embed:
     return house(GREEN, "💬 TRADES CHAT", "Talk trades here",
                  'Values, rarity, "is this a good deal?" and trade talk go here.\n'
-                 f"Listings go in {ch(g, 'trades')}, offers go in the thread under each post.")
+                 f"Listings go in {ch(g, 'trades')}, offers go in the thread under each post.\n\n"
+                 "Want more eyes on it? List it on **bikelifesociety.com/trading** too.")
 
 
 def trade_guide(g) -> discord.Embed:
@@ -153,8 +160,17 @@ def trade_guide(g) -> discord.Embed:
                    False),
                   ("Off-topic, not a bike/quad, or a scam?", "Message › **Apps › Remove listing**, give a reason. "
                                                             "They get it in a DM and it's logged here.", False),
-                  ("🚩 Reports", "From members, land here with a link to the thread.", False)],
-                 footer="DPGS · Higher Ups and above · staff posts skip the thread and slowmode")
+                  ("What BLS bans for", "**Robux, real money or other-game items** offered or asked for: Remove "
+                                        "listing straight away. Asking alone can get the member trade-banned.\n"
+                                        "**Scams** (not honouring a deal, trust/\"give it back\", faking staff): "
+                                        "**Trade ban** them and send the victim to BLS support.\n"
+                                        "**Trades are final:** we don't settle \"I paid too much\".", False),
+                  ("🚩 Reports", "Land here with both Roblox names, the time and any screenshot, ready for a BLS "
+                                "ticket. **✅ Uphold** (pick who's at fault: count frozen, rank removed) or "
+                                "**✖️ Dismiss**.", False),
+                  ("⛔ Trade ban", "Member › **Apps › Trade ban**, with a reason. Blocks posting in trades and "
+                                  "threads, removes any rank, logged here. Run it again to lift it.", False)],
+                 footer="DPGS · Higher Ups and above · staff listings get threads too, and skip the slowmode")
 
 
 # --- ⚠️ strikes (staff) --------------------------------------------------------------------

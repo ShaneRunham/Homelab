@@ -10,6 +10,8 @@ Two things it does besides reporting (2026-11-26):
 - Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
 - Trades v2: members type trades in #trades, the bot threads each post, moves stray replies, clears after 7 days;
   staff apps Move to trades-chat / Remove listing (trades2.py, 2026-11-29, TRADES2=on).
+- Trades v3: 🤝 per-trade confirms, trader ranks (traderank.py), reports with Uphold/Dismiss, /trades, member menus
+  Trade ban (staff) and Trades profile, thread renames after edits (2026-11-30).
 - Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
   into the post's thread (media.py, 2026-11-30, MEDIA=on).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
@@ -141,6 +143,11 @@ class InspectBot(discord.Client):
             self.saw(message.author)
         await self.trades.on_message(message)
         await self.media.on_message(message)
+
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent):
+        g = self.guild()
+        if g and payload.guild_id == g.id:
+            self.trades.on_post_edited(g, payload.message_id)  # trades v3: rename the thread after edits
 
     async def on_scheduled_event_update(self, before, after):
         if after.status == discord.EventStatus.cancelled:
@@ -327,6 +334,29 @@ async def give_strike(interaction: discord.Interaction, member: discord.Member):
     """Member menu > Apps > Give strike: a rideout strike (strikes.py). Higher Ups and above only."""
     await bot.strikes.open_form(interaction, member)
 
+
+
+@bot.tree.context_menu(name="Trade ban")
+@app_commands.default_permissions(manage_messages=True)
+@app_commands.guild_only()
+async def trade_ban(interaction: discord.Interaction, member: discord.Member):
+    """Member menu › Apps: staff toggle the ⛔ Trade banned role, with a reason (trades2.py)."""
+    await bot.trades.open_ban(interaction, member)
+
+
+@bot.tree.context_menu(name="Trades profile")
+@app_commands.guild_only()
+async def trades_profile(interaction: discord.Interaction, member: discord.Member):
+    """Member menu › Apps: anyone's confirmed trades and trader rank (only you see it)."""
+    await interaction.response.send_message(bot.trades.profile(interaction.guild, member), ephemeral=True,
+                                            allowed_mentions=discord.AllowedMentions.none())
+
+
+@bot.tree.command(name="trades", description="Your confirmed trades and trader rank (only you see it)")
+@app_commands.guild_only()
+async def trades_cmd(interaction: discord.Interaction):
+    await interaction.response.send_message(bot.trades.profile(interaction.guild, interaction.user), ephemeral=True,
+                                            allowed_mentions=discord.AllowedMentions.none())
 
 
 @bot.tree.context_menu(name="Give strike")

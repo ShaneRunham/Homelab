@@ -54,6 +54,7 @@ class SelfRoles:
             return False
         m, key = interaction.user, cid[3:]
         role = find(interaction.guild, key)
+        await interaction.response.defer(ephemeral=True)  # role changes can take over Discord's 3-second limit
         try:
             if not any(r.name == "Verified" for r in m.roles):
                 msg = "Verify first in ✅・verification, then pick your pings here."
@@ -66,9 +67,8 @@ class SelfRoles:
             else:
                 await m.add_roles(role, reason="Ping roles card")
                 msg = f"{ROLES[key][1]} **{ROLES[key][0]}** pings on. {EMOJI['dpgs_yes']}"
-            await interaction.response.send_message(msg, ephemeral=True)
+            await interaction.followup.send(msg, ephemeral=True)
         except discord.HTTPException:
             log.exception("selfroles: %s failed for %s", key, m)
-            if not interaction.response.is_done():
-                await interaction.response.send_message("Couldn't change that. Try again in a minute.", ephemeral=True)
+            await interaction.followup.send("Couldn't change that. Try again in a minute.", ephemeral=True)
         return True

@@ -10,6 +10,12 @@
 with Post it / Edit / Cancel. Nothing is posted until Post it. Polls are native Discord polls (post style only).
 Staff = Higher Ups and above, plus the + role. While .env ANNOUNCE_USERS is set (comma-separated ids), only those people can use it.
 Buttons carry their own ids ("an:<action>:<…>"); drafts live in memory, RSVPs in announce.json (gitignored).
+
+Rideout events (2026-11-30, Shane): when a rideout's When reads as a real time, Post it also makes a Discord server
+event in 🏍️・Rideout VC (DPGS banner as cover). The post links the event instead of RSVP buttons / the ✅ reaction, so
+members press Interested and Discord reminds them. The bot starts the event at its time and ends it EVENT_HOURS later
+(it also ends by itself once the VC empties). Message menu › Apps › Cancel rideout cancels the event and marks the post.
+No readable time, no VC, or a failed create: the post goes out the old way. Events are kept in announce.json["events"].
 """
 from __future__ import annotations
 
@@ -36,7 +42,7 @@ TYPES = {  # key -> what it looks like, who it pings and where it goes by defaul
     "news": dict(name="📢 News", label="📢 CREW NEWS", emoji="📢", colour=0xFF286E, role="Announcements",
                  channel="announcements", style="b"),
     "rideout": dict(name="🏍️ Rideout", label="🏍️ RIDEOUT", emoji="🏍️", colour=0x9664FF, role="Rideouts",
-                    channel="rideouts", style="card"),
+                    channel="rideouts", style="b"),
     "battle": dict(name="⚔️ Battle", label="⚔️ BATTLE", emoji="⚔️", colour=0xE5484D, role="Battles",
                    channel="battles", style="card"),
     "poll": dict(name="🗳️ Poll", label="🗳️ POLL", emoji="🗳️", colour=0xFFAF28, role="Polls",
@@ -49,6 +55,9 @@ TYPES = {  # key -> what it looks like, who it pings and where it goes by defaul
                   channel="announcements", style="card"),
 }
 EVENTS = ("rideout", "battle")  # forms with When / Where, and a Host line
+SERVER_EVENTS = ("rideout",)  # types that also get a Discord server event
+EVENT_VC, EVENT_HOURS = "Rideout VC", 3
+BANNER = Path(__file__).resolve().parent / "assets/brand/bot_banner.png"  # 1500x600 = the event cover's 2.5:1
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 log = logging.getLogger("inspect-bot.announce")
@@ -97,6 +106,30 @@ def when_text(text: str, now: dt.datetime) -> str:
     return f"<t:{ts}:F> (<t:{ts}:R>)" if ts else text
 
 
+def event_link(gid: int, eid: int) -> str:
+    return f"https://discord.com/events/{gid}/{eid}"
+
+
+def event_time(d: dict, now: dt.datetime) -> int | None:
+    """When the server event starts, or None when this post gets no event (wrong type, unreadable or past time)."""
+    if d["type"] not in SERVER_EVENTS:
+        return None
+    ts = parse_when(d.get("when", ""), now)
+    return ts if ts and ts > now.timestamp() + 60 else None
+
+
+def event_desc(d: dict, host_name: str) -> str:
+    """Plain text: event descriptions don't show custom emoji or mentions."""
+    body = re.sub(r"<a?:(\w+):\d+>", "", d.get("body", "")).strip()
+    return ((body + "\n\n" if body else "") + f"📍 {d['where']}\n🧑‍✈️ Host: {host_name}")[:900]
+
+
+def cancelled_text(content: str) -> str:
+    """A cancelled rideout post: a notice under the heading, the event link line gone."""
+    lines = [l for l in content.split("\n") if "discord.com/events/" not in l and not l.startswith("📅")]
+    return "\n".join(lines[:1] + ["### ❌ This rideout is cancelled."] + lines[1:]).strip()
+
+
 def emojify(text: str) -> str:
     """:dpgs_1: typed in the form becomes the real server emoji (webhooks and embeds need the full form)."""
     return re.sub(r"(?<!<):(dpgs\w*):(?!\d)", lambda m: EMOJI.get(m[1], m[0]), text)
@@ -117,7 +150,7 @@ def bullets(text: str) -> str:
     return "\n".join(l if l.lstrip().startswith("-") else f"- {l}" for l in text.strip().split("\n") if l.strip())
 
 
-def post_text(d: dict, role, host, now) -> str:
+def post_text(d: dict, role, host, now, event: str | None = None) -> str:
     """Styles A and B: the message as BLS staff write theirs."""
     T, b = TYPES[d["type"]], d["style"] == "b"
     title = "Poll" if d["type"] == "poll" else d["title"]  # a poll's question is already in the poll box
@@ -134,7 +167,8 @@ def post_text(d: dict, role, host, now) -> str:
         if b:
             ev = [re.sub(r"^- \S+ ", f"- {EMOJI[f'dpgs_{i}']} ", l) for i, l in enumerate(ev, 1)]
         body = (body + "\n\n" if body else "") + "\n".join(ev)
-        body += f"\n\nReact {EMOJI['dpgs_yes'] if b else '✅'} if you're coming!"
+        body += (f"\n\n📅 **Coming?** Tap **Interested** on the event so you get a reminder:\n{event}" if event else
+                 f"\n\nReact {EMOJI['dpgs_yes'] if b else '✅'} if you're coming!")
     elif b:
         body = number_bullets(body)
     if body:
@@ -174,6 +208,12 @@ def rsvp_view(going: int = 0, maybe: int = 0) -> discord.ui.View:
     v.add_item(discord.ui.Button(label=f"I'm in · {going}", emoji="✅", style=discord.ButtonStyle.success,
                                  custom_id="an:rsvp:in"))
     v.add_item(discord.ui.Button(label=f"Maybe · {maybe}", emoji="🤔", custom_id="an:rsvp:maybe"))
+    return v
+
+
+def event_view(url: str) -> discord.ui.View:
+    v = discord.ui.View(timeout=None)
+    v.add_item(discord.ui.Button(label="Coming? Tap Interested on the event", emoji="📅", url=url))
     return v
 
 
@@ -275,8 +315,9 @@ class Announce:
              "channel": channel.id if channel else None}
         await interaction.response.send_modal(AnnounceForm(self, d))
 
-    def render(self, g, d, member) -> dict:
-        """What gets sent: kwargs for send(), the same for the preview and the real post."""
+    def render(self, g, d, member, event: str | None = None) -> dict:
+        """What gets sent: kwargs for send(), the same for the preview and the real post. event = the server
+        event's link, which replaces the RSVP buttons / reaction."""
         now, role = discord.utils.utcnow(), self.role(g, d)
         host = member if d["type"] in EVENTS else None
         if d["type"] == "poll":
@@ -285,10 +326,12 @@ class Announce:
         if d["style"] == "card":
             out = {"content": "@everyone" if d.get("everyone") else role.mention if role else None,
                    "embed": card_embed(d, host, now)}
-            if d["type"] == "rideout":
+            if event:
+                out["view"] = event_view(event)
+            elif d["type"] == "rideout":
                 out["view"] = rsvp_view()
             return out
-        return {"content": post_text(d, role, host, now)}
+        return {"content": post_text(d, role, host, now, event)}
 
     async def preview(self, interaction: discord.Interaction):
         d, g = self.drafts[interaction.user.id], interaction.guild
@@ -302,6 +345,8 @@ class Announce:
             note.append("-# 📣 This pings **@everyone**.")
         elif not self.role(g, d) and d["ping"]:
             note.append(f"-# ⚠️ No **{TYPES[d['type']]['role']}** role found, so it won't ping anyone.")
+        if d["type"] in SERVER_EVENTS:
+            note.append(self.event_note(g, d))
         problem = self.problem(g, d, ch, out)
         if problem:
             note.append(f"-# ⚠️ {problem}")
@@ -316,6 +361,34 @@ class Announce:
             await interaction.response.edit_message(**kw)
         else:
             await interaction.response.send_message(**kw)
+
+    @staticmethod
+    def vc(g: discord.Guild):
+        return next((c for c in g.voice_channels if c.name.endswith(EVENT_VC)), None)
+
+    def event_note(self, g, d) -> str:
+        vc = self.vc(g)
+        if not event_time(d, discord.utils.utcnow()):
+            return "-# ⚠️ I can't read that time (or it's past), so no server event. It'll use RSVP instead."
+        if not vc or not g.me.guild_permissions.create_events:
+            return "-# ⚠️ No Rideout VC or no Create Events permission, so no server event. It'll use RSVP instead."
+        return (f"-# 📅 A server event in {vc.mention} is made too. The post links to it instead of RSVP, "
+                "and Discord reminds everyone who taps Interested.")
+
+    async def make_event(self, g, d, member):
+        """The rideout's server event, or None (the post then falls back to RSVP)."""
+        ts, vc = event_time(d, discord.utils.utcnow()), self.vc(g)
+        if not ts or not vc or not g.me.guild_permissions.create_events:
+            return None
+        try:
+            return await g.create_scheduled_event(
+                name=d["title"][:100], start_time=dt.datetime.fromtimestamp(ts, dt.timezone.utc),
+                entity_type=discord.EntityType.voice, channel=vc, privacy_level=discord.PrivacyLevel.guild_only,
+                description=event_desc(d, member.display_name), image=BANNER.read_bytes(),
+                reason=f"/announce rideout by {member}")
+        except discord.HTTPException as e:
+            log.warning("announce: couldn't make the rideout event: %s", e)
+            return None
 
     def problem(self, g, d, ch, out) -> str | None:
         if not ch:
@@ -338,6 +411,8 @@ class Announce:
         try:
             if action == "rsvp":
                 await self.rsvp(interaction, arg)
+            elif action == "evcancel":
+                await self.cancel_event(interaction, arg)
             elif int(arg) != interaction.user.id or interaction.user.id not in self.drafts:
                 await interaction.response.send_message("That preview has expired. Run /announce again.",
                                                         ephemeral=True)
@@ -364,20 +439,37 @@ class Announce:
         await interaction.response.defer()
         role = self.role(g, d)
         mentions = discord.AllowedMentions(everyone=bool(d.get("everyone")), users=False, roles=[role] if role else False)
-        if d["style"] == "card" and d["type"] != "poll":
-            msg = await ch.send(**out, allowed_mentions=mentions)
-        else:
-            hook = await self.hook(ch)
-            msg = await hook.send(**out, username=member.display_name[:80], avatar_url=member.display_avatar.url,
-                                  allowed_mentions=mentions, wait=True)
-            if d["type"] in EVENTS:
-                try:
-                    await ch.get_partial_message(msg.id).add_reaction(
-                        discord.PartialEmoji.from_str(EMOJI["dpgs_yes"]) if d["style"] == "b" else "✅")
-                except discord.HTTPException as e:
-                    log.warning("announce: couldn't add the RSVP reaction: %s", e)
+        ev = await self.make_event(g, d, member) if d["type"] in SERVER_EVENTS else None
+        if ev:
+            out = self.render(g, d, member, event_link(g.id, ev.id))
+        try:
+            if d["style"] == "card" and d["type"] != "poll":
+                msg = await ch.send(**out, allowed_mentions=mentions)
+            else:
+                hook = await self.hook(ch)
+                msg = await hook.send(**out, username=member.display_name[:80], avatar_url=member.display_avatar.url,
+                                      allowed_mentions=mentions, wait=True)
+        except Exception:
+            if ev:
+                await ev.delete()  # no post, no event
+            raise
+        if ev:
+            self.st.setdefault("events", {})[str(msg.id)] = {"event": ev.id, "channel": ch.id, "style": d["style"],
+                                                            "start": int(ev.start_time.timestamp())}
+            self.save()
+            try:
+                await ev.edit(description=(ev.description or "") + f"\n\n📣 {msg.jump_url}")
+            except discord.HTTPException as e:
+                log.warning("announce: couldn't link the post in the event: %s", e)
+        elif d["style"] != "card" and d["type"] in EVENTS:
+            try:
+                await ch.get_partial_message(msg.id).add_reaction(
+                    discord.PartialEmoji.from_str(EMOJI["dpgs_yes"]) if d["style"] == "b" else "✅")
+            except discord.HTTPException as e:
+                log.warning("announce: couldn't add the RSVP reaction: %s", e)
         self.drafts.pop(member.id, None)
-        log.info("announce: %s posted a %s (%s) in #%s", member, d["type"], d["style"], ch.name)
+        log.info("announce: %s posted a %s (%s) in #%s%s", member, d["type"], d["style"], ch.name,
+                 f" with event {ev.id}" if ev else "")
         await interaction.edit_original_response(content=f"Posted ✅ {msg.jump_url}", embed=None, view=None)
 
     async def hook(self, ch: discord.TextChannel) -> discord.Webhook:
@@ -402,3 +494,70 @@ class Announce:
         self.save()
         await interaction.response.edit_message(view=rsvp_view(len(r["in"]), len(r["maybe"])))
         await interaction.followup.send(said, ephemeral=True)
+
+    # --- rideout events: start, end, cancel ---------------------------------------------------------------------
+    async def tick(self, g: discord.Guild):
+        """Every minute: start events at their time, end them EVENT_HOURS later, forget them after that."""
+        now = discord.utils.utcnow().timestamp()
+        for mid, e in list(self.st.get("events", {}).items()):
+            due_end = now >= e["start"] + EVENT_HOURS * 3600
+            if now < e["start"] or (e.get("started") and not due_end):
+                continue
+            try:
+                ev = await g.fetch_scheduled_event(e["event"])
+                if ev.status == discord.EventStatus.scheduled:
+                    await (ev.cancel(reason="Never started") if due_end else ev.start(reason="Rideout time"))
+                elif ev.status == discord.EventStatus.active and due_end:
+                    await ev.end(reason=f"Rideout over ({EVENT_HOURS} h)")
+                e["started"] = True
+                if due_end or ev.status not in (discord.EventStatus.scheduled, discord.EventStatus.active):
+                    self.st["events"].pop(mid)
+            except discord.NotFound:
+                self.st["events"].pop(mid)  # deleted by hand
+            except discord.HTTPException as ex:
+                log.warning("announce: rideout event %s: %s", e["event"], ex)
+            self.save()
+
+    async def open_cancel(self, interaction: discord.Interaction, message: discord.Message):
+        """Message menu › Apps › Cancel rideout: asks first, the button does it."""
+        if not self.allowed(interaction.user):
+            return await interaction.response.send_message("Only staff can cancel rideouts.", ephemeral=True)
+        if str(message.id) not in self.st.get("events", {}):
+            return await interaction.response.send_message(
+                "That isn't a rideout post with a server event (or it's already over).", ephemeral=True)
+        v = discord.ui.View(timeout=300)
+        v.add_item(discord.ui.Button(label="Yes, cancel it", emoji="❌", style=discord.ButtonStyle.danger,
+                                     custom_id=f"an:evcancel:{message.id}"))
+        await interaction.response.send_message(
+            "Cancel this rideout? The server event is cancelled (people who tapped Interested drop it) and the post "
+            "is marked cancelled. This can't be undone.", view=v, ephemeral=True)
+
+    async def cancel_event(self, interaction: discord.Interaction, mid: str):
+        e = self.st.get("events", {}).get(mid)
+        if not self.allowed(interaction.user) or not e:
+            return await interaction.response.edit_message(content="Nothing to cancel.", view=None)
+        await interaction.response.defer()
+        g, ch = interaction.guild, interaction.guild.get_channel(e["channel"])
+        try:
+            ev = await g.fetch_scheduled_event(e["event"])
+            if ev.status == discord.EventStatus.scheduled:
+                await ev.cancel(reason=f"Cancelled by {interaction.user}")
+            elif ev.status == discord.EventStatus.active:
+                await ev.end(reason=f"Cancelled by {interaction.user}")
+        except discord.NotFound:
+            pass
+        msg = await ch.fetch_message(int(mid))
+        if e["style"] == "card":
+            em = msg.embeds[0]
+            em.colour = discord.Colour(0x6B6B76)
+            em.set_author(name=f"{em.author.name} · CANCELLED")
+            em.title = f"❌ {em.title}"
+            await msg.edit(embed=em, view=None)
+        else:
+            hook = await self.hook(ch)
+            await hook.edit_message(msg.id, content=cancelled_text(msg.content),
+                                    allowed_mentions=discord.AllowedMentions.none())
+        self.st["events"].pop(mid, None)
+        self.save()
+        log.info("announce: %s cancelled the rideout %s", interaction.user, mid)
+        await interaction.edit_original_response(content=f"Cancelled ❌ {msg.jump_url}", view=None)

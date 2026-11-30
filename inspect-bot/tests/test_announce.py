@@ -82,6 +82,40 @@ class Text(unittest.TestCase):
         self.assertIn("000000000000000000", e.thumbnail.url)
 
 
+class RideoutEvents(unittest.TestCase):
+    d = {"type": "rideout", "style": "b", "title": "Friday", "body": "Bring a bike :dpgs_1:", "when": "fri 9pm",
+         "where": "Docks"}
+    url = "https://discord.com/events/1/2"
+
+    def test_event_time(self):
+        self.assertEqual(an.event_time(self.d, NOW), at(2026, 12, 4, 21))
+        self.assertIsNone(an.event_time({**self.d, "when": "sometime friday"}, NOW))
+        self.assertIsNone(an.event_time({**self.d, "type": "battle"}, NOW))  # rideouts only
+        self.assertIsNone(an.event_time({**self.d, "when": "18:00"}, NOW))  # today, but under a minute away
+
+    def test_post_links_event_instead_of_react(self):
+        t = an.post_text(self.d, None, None, NOW, self.url)
+        self.assertTrue(t.endswith("Tap **Interested** on the event so you get a reminder:\n" + self.url))
+        self.assertNotIn("React", t)
+
+    def test_card_gets_link_button(self):
+        out = an.Announce.render(NS(role=lambda g, d: None), None, {**self.d, "style": "card", "ping": False},
+                                 NS(mention="<@7>"), self.url)
+        (b,) = out["view"].children
+        self.assertEqual((b.url, b.style), (self.url, an.discord.ButtonStyle.link))
+
+    def test_desc_is_plain(self):
+        self.assertEqual(an.event_desc({**self.d, "body": "Bring a bike <:dpgs_1:123>"}, "Shane"),
+                         "Bring a bike\n\n📍 Docks\n🧑‍✈️ Host: Shane")
+
+    def test_cancelled_text(self):
+        t = an.post_text(self.d, None, None, NOW, self.url)
+        c = an.cancelled_text(t)
+        self.assertEqual(c.split("\n")[1], "### ❌ This rideout is cancelled.")
+        self.assertNotIn(self.url, c)
+        self.assertNotIn("Interested", c)
+
+
 class FormLimits(unittest.TestCase):
     def test_every_form_fits_discord(self):
         """Discord refuses the whole form if a label is over 45 or a placeholder over 100 characters."""

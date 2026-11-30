@@ -299,6 +299,14 @@ async def manage_giveaway(interaction: discord.Interaction, message: discord.Mes
     await bot.giveaways.open_manage(interaction, message)
 
 
+@bot.tree.context_menu(name="Cancel rideout")
+@app_commands.default_permissions(manage_messages=True)
+@app_commands.guild_only()
+async def cancel_rideout(interaction: discord.Interaction, message: discord.Message):
+    """Message menu › Apps: cancel a rideout's server event and mark its post (announce.py)."""
+    await bot.announce.open_cancel(interaction, message)
+
+
 @bot.tree.context_menu(name="Give strike")
 @app_commands.guild_only()
 async def give_strike(interaction: discord.Interaction, member: discord.Member):
@@ -376,6 +384,10 @@ async def giveaway_tick():
             await bot.giveaways.tick(g)
         except Exception:
             log.exception("giveaway tick failed")
+        try:
+            await bot.announce.tick(g)
+        except Exception:
+            log.exception("rideout event tick failed")
 
 
 @tasks.loop(minutes=10)

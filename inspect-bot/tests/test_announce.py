@@ -74,5 +74,21 @@ class Text(unittest.TestCase):
         self.assertIn("000000000000000000", e.thumbnail.url)
 
 
+class FormLimits(unittest.TestCase):
+    def test_every_form_fits_discord(self):
+        """Discord refuses the whole form if a label is over 45 or a placeholder over 100 characters."""
+        import asyncio
+
+        async def build():
+            for k, t in an.TYPES.items():
+                f = an.AnnounceForm(an.Announce.__new__(an.Announce), {"type": k, "style": t["style"], "ping": True})
+                self.assertLessEqual(len(f.title), 45, k)
+                self.assertLessEqual(len(f.children), 5, k)
+                for box in f.inputs.values():
+                    self.assertLessEqual(len(box.label), 45, (k, box.label))
+                    self.assertLessEqual(len(box.placeholder or ""), 100, (k, box.label))
+        asyncio.run(build())
+
+
 if __name__ == "__main__":
     unittest.main()

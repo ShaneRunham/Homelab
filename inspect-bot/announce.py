@@ -200,8 +200,7 @@ class AnnounceForm(discord.ui.Modal):
             self.field("where", "Where", max_length=100, placeholder="e.g. BLS Chicago, meet at the docks")
         self.field("body", "Note (optional)" if poll else "Details (optional)" if event else "Message",
                    style=discord.TextStyle.paragraph, max_length=1500, required=not (poll or event),
-                   placeholder="Write it like a normal message. Start lines with - for bullets, "
-                               "**bold** works, :dpgs_1: is a DPGS emoji.")
+                   placeholder="Like a normal message. - for bullets, **bold**, :dpgs_1: for DPGS emoji")
         if not event and not poll:
             self.field("links", "Links (optional, one per line)", style=discord.TextStyle.paragraph, max_length=400,
                        required=False, placeholder=f"How trading works: #💱・trades")

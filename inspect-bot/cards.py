@@ -251,3 +251,12 @@ def giveaways(g) -> discord.Embed:
                         "**Winners get pinged** in a reply right here. Didn't win? There's always the next one"]),
                  [("Good to know", f"Verified members only · winners have to still be in the server · turn on "
                                    f"🎉 Giveaways in {ch(g, 'roles')} to hear about new ones", False)])
+
+
+# --- 🪤 trap (2026-11-30, replaces the Honeypot bot) ------------------------------------------------------
+def trap(g) -> discord.Embed:
+    return house(RED, "🪤 SPAM TRAP", "Don't post here",
+                 "This channel catches spam bots and hacked accounts. **Anything posted here gets you removed "
+                 "automatically**, and your recent messages are deleted.\n\n"
+                 f"Looking for the chat? It's {ch(g, 'main-chat')}.",
+                 footer="DPGS · Staff are exempt")

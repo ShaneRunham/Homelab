@@ -12,6 +12,7 @@ Two things it does besides reporting (2026-11-26):
   staff apps Move to trades-chat / Remove listing (trades2.py, 2026-11-29, TRADES2=on).
 - Trades v3: 🤝 per-trade confirms, trader ranks (traderank.py), reports with Uphold/Dismiss, /trades, member menus
   Trade ban (staff) and Trades profile, thread renames after edits (2026-11-30).
+- Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
 - Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
   into the post's thread (media.py, 2026-11-30, MEDIA=on).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
@@ -43,6 +44,7 @@ import strikes
 import suggestions
 import trades2
 import media
+import trap
 import welcome
 
 load_dotenv()
@@ -82,6 +84,7 @@ class InspectBot(discord.Client):
         self.strikes = strikes.Strikes(self)
         self.trades = trades2.Trades2(self)
         self.media = media.Media(self)
+        self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
         self.selfroles = selfroles.SelfRoles()
@@ -143,6 +146,7 @@ class InspectBot(discord.Client):
             self.saw(message.author)
         await self.trades.on_message(message)
         await self.media.on_message(message)
+        await self.trap.on_message(message)
 
     async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent):
         g = self.guild()

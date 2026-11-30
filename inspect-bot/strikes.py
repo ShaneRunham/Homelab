@@ -4,7 +4,7 @@ Staff (Higher Ups and every role above it) long-press / right-click a member > A
 broken, add a note and (optionally) which ride. Each strike is posted in #🔒・strike-log with ↩️ Remove and 📋 Record.
 Strikes expire after 60 days. The member gets a DM: 1 = warning, 2 = final warning. At 3+ active strikes the log pings
 Higher Ups: 3 = sit out the next rideout, 4+ = demotion or removal. Staff carry out the punishment, the bot only keeps
-the record. #📜・rideout-rules holds the rules card. State: strikes.json (gitignored).
+the record. #📕・rules holds the rules card (🏍️ On rideouts). State: strikes.json (gitignored).
 
 Buttons carry their own ids (custom_id "stk:<action>:<number>"), so they keep working after a restart.
 """
@@ -20,7 +20,7 @@ import discord
 from suggestions import STAFF_FLOOR
 
 FILE = Path(__file__).resolve().parent / "strikes.json"
-LOG, RULES_CH = "strike-log", "rideout-rules"  # channel names end with these
+LOG, RULES_CH = "strike-log", "rules"  # channel names end with these
 EXPIRE_DAYS = 60
 RED, AMBER, GREY = 0xE5484D, 0xF5A524, 0x5C5F66
 RULES = {  # key -> (short name, the rule as written on the rules card)

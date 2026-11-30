@@ -1,8 +1,8 @@
 """Welcome and leave posts with a DPGS Rider Licence (2026-11-28, replaces Welcomer).
 
-Join: in #🛬・flying-in, "Welcome @member 👋", a card with the "Get rolling" links, the licence (status UNVERIFIED,
+Join: in #🛬・arrivals, "Welcome @member 👋", a card with the "Get rolling" links, the licence (status UNVERIFIED,
 or VERIFIED if they already have the role) and a "Verify here" button. When they get the Verified role later, the
-licence on that post is redrawn as VERIFIED and the button is removed. Leave: in #🛫・flying-out, the licence greyed out and stamped REVOKED.
+licence on that post is redrawn as VERIFIED and the button is removed. Leave: in #🛬・arrivals too (flying-in/-out merged 2026-11-30), the licence greyed out and stamped REVOKED.
 Off unless WELCOME_CARDS=on in .env (so it never doubles up with Welcomer). Post ids in welcome.json (gitignored).
 """
 from __future__ import annotations
@@ -19,8 +19,8 @@ import licence
 
 FILE = Path(__file__).resolve().parent / "welcome.json"
 PINK, GREY = 0xFF286E, 0x5C5F66
-JOIN, LEAVE = "flying-in", "flying-out"  # channel names end with these
-VERIFY, RIDEOUTS, MAIN = "verification", "rideouts", "main-chat"
+JOIN = LEAVE = "arrivals"  # channel names end with these
+VERIFY, RULES, RIDEOUTS, MAIN = "verification", "rules", "rideouts", "main-chat"
 log = logging.getLogger("inspect-bot.welcome")
 
 
@@ -51,13 +51,15 @@ async def avatar(member) -> bytes:
 
 
 def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
-    ver, ride, main = channel(g, VERIFY), channel(g, RIDEOUTS), channel(g, MAIN)
+    ver, rules, ride, main = channel(g, VERIFY), channel(g, RULES), channel(g, RIDEOUTS), channel(g, MAIN)
     lines = ["## 🏍️ Welcome to DPGS",
              "You just rolled into **DontPanicGangers!**, a crew built on skill, loyalty and discipline. "
              "No shortcuts, no passengers. 💯",
              "### 🚦 Get rolling"]
     if ver:
-        lines.append(f"✅ **Unlock the server** and find the server map: {ver.mention}")
+        lines.append(f"✅ **Unlock the server:** {ver.mention}")
+    if rules:
+        lines.append(f"📕 **Read the rules and find the server map:** {rules.mention}")
     if ride:
         lines.append(f"🏍️ **Catch a rideout:** {ride.mention}")
     if main:

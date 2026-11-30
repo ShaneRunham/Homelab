@@ -112,7 +112,7 @@ class InspectBot(discord.Client):
         if member.guild == self.guild():
             await self.show_status()
             if not member.bot:
-                await self.welcome.left(member)  # REVOKED licence in flying-out
+                await self.welcome.left(member)  # REVOKED licence in arrivals
                 await self.trades.on_member_left(member)
 
     # --- activity -------------------------------------------------------------
@@ -145,7 +145,7 @@ class InspectBot(discord.Client):
         if member.guild == self.guild() and not member.bot:
             self.remember(member)
             await self.show_status()
-            await self.welcome.joined(member)  # Rider Licence welcome in flying-in
+            await self.welcome.joined(member)  # Rider Licence welcome in arrivals
 
     def remember(self, member):
         """Keep the member's own server name, as long as it isn't a "(@roblox)" one."""

@@ -40,9 +40,7 @@ async def target(bot: discord.Client, g: discord.Guild, key: str):
                     break
         except discord.HTTPException:
             pass
-    try:
-        if th and th.archived:
-            await th.edit(archived=False)
+    try:  # an archived thread reopens by itself when the bot posts in it
         if not th:
             th = await ch.create_thread(name=name, type=discord.ChannelType.public_thread, auto_archive_duration=10080,
                                         reason="Staff log thread")

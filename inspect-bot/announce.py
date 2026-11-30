@@ -497,26 +497,29 @@ class Announce:
 
     # --- rideout events: start, end, cancel ---------------------------------------------------------------------
     async def tick(self, g: discord.Guild):
-        """Every minute: start events at their time, end them EVENT_HOURS later, forget them after that."""
+        """Every minute: start events at their time, end them EVENT_HOURS later, forget them after that.
+        An entry is dropped before the bot ends or cancels its event, so event_gone doesn't mark the post."""
         now = discord.utils.utcnow().timestamp()
         for mid, e in list(self.st.get("events", {}).items()):
             due_end = now >= e["start"] + EVENT_HOURS * 3600
             if now < e["start"] or (e.get("started") and not due_end):
                 continue
+            if due_end:
+                self.st["events"].pop(mid)
+            else:
+                e["started"] = True
+            self.save()
             try:
                 ev = await g.fetch_scheduled_event(e["event"])
                 if ev.status == discord.EventStatus.scheduled:
                     await (ev.cancel(reason="Never started") if due_end else ev.start(reason="Rideout time"))
                 elif ev.status == discord.EventStatus.active and due_end:
                     await ev.end(reason=f"Rideout over ({EVENT_HOURS} h)")
-                e["started"] = True
-                if due_end or ev.status not in (discord.EventStatus.scheduled, discord.EventStatus.active):
-                    self.st["events"].pop(mid)
             except discord.NotFound:
-                self.st["events"].pop(mid)  # deleted by hand
+                self.st["events"].pop(mid, None)  # deleted by hand
+                self.save()
             except discord.HTTPException as ex:
                 log.warning("announce: rideout event %s: %s", e["event"], ex)
-            self.save()
 
     async def open_cancel(self, interaction: discord.Interaction, message: discord.Message):
         """Message menu › Apps › Cancel rideout: asks first, the button does it."""
@@ -537,7 +540,9 @@ class Announce:
         if not self.allowed(interaction.user) or not e:
             return await interaction.response.edit_message(content="Nothing to cancel.", view=None)
         await interaction.response.defer()
-        g, ch = interaction.guild, interaction.guild.get_channel(e["channel"])
+        g = interaction.guild
+        self.st["events"].pop(mid, None)  # first, so event_gone leaves the post to us
+        self.save()
         try:
             ev = await g.fetch_scheduled_event(e["event"])
             if ev.status == discord.EventStatus.scheduled:
@@ -546,7 +551,27 @@ class Announce:
                 await ev.end(reason=f"Cancelled by {interaction.user}")
         except discord.NotFound:
             pass
-        msg = await ch.fetch_message(int(mid))
+        url = await self.mark_cancelled(g, mid, e)
+        log.info("announce: %s cancelled the rideout %s", interaction.user, mid)
+        await interaction.edit_original_response(content=f"Cancelled ❌ {url or ''}".strip(), view=None)
+
+    async def event_gone(self, g: discord.Guild, event_id: int):
+        """A rideout's event was cancelled or deleted in Discord itself (not by the bot): mark its post too."""
+        mid = next((k for k, e in self.st.get("events", {}).items() if e["event"] == event_id), None)
+        if not mid:
+            return
+        e = self.st["events"].pop(mid)
+        self.save()
+        await self.mark_cancelled(g, mid, e)
+        log.info("announce: rideout event %s was cancelled in Discord; post %s marked", event_id, mid)
+
+    async def mark_cancelled(self, g: discord.Guild, mid: str, e: dict) -> str | None:
+        """Grey card or "❌ This rideout is cancelled." on the post. Its link, or None if the post is gone."""
+        ch = g.get_channel(e["channel"])
+        try:
+            msg = await ch.fetch_message(int(mid))
+        except (discord.NotFound, AttributeError):
+            return None
         if e["style"] == "card":
             em = msg.embeds[0]
             em.colour = discord.Colour(0x6B6B76)
@@ -557,7 +582,4 @@ class Announce:
             hook = await self.hook(ch)
             await hook.edit_message(msg.id, content=cancelled_text(msg.content),
                                     allowed_mentions=discord.AllowedMentions.none())
-        self.st["events"].pop(mid, None)
-        self.save()
-        log.info("announce: %s cancelled the rideout %s", interaction.user, mid)
-        await interaction.edit_original_response(content=f"Cancelled ❌ {msg.jump_url}", view=None)
+        return msg.jump_url

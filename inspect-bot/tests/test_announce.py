@@ -134,3 +134,41 @@ class FormLimits(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EventGone(unittest.TestCase):
+    """A rideout event cancelled in Discord itself marks its post; the bot's own ends don't."""
+    def box(self, events):
+        b = an.Announce.__new__(an.Announce)
+        b.st, b.marked = {"events": events}, []
+        b.save = lambda: None
+        async def mark(g, mid, e):
+            b.marked.append(mid)
+        b.mark_cancelled = mark
+        return b
+
+    def test_marks_known_event_once(self):
+        import asyncio
+        b = self.box({"11": {"event": 99, "channel": 1, "style": "b", "start": 0}})
+        asyncio.run(b.event_gone(None, 99))
+        asyncio.run(b.event_gone(None, 99))  # Discord can send update then delete
+        self.assertEqual((b.marked, b.st["events"]), (["11"], {}))
+
+    def test_ignores_other_events(self):
+        import asyncio
+        b = self.box({"11": {"event": 99, "channel": 1, "style": "b", "start": 0}})
+        asyncio.run(b.event_gone(None, 5))
+        self.assertEqual(b.marked, [])
+
+    def test_tick_end_forgets_before_ending(self):
+        import asyncio
+        b = self.box({"11": {"event": 99, "channel": 1, "style": "b", "start": 0, "started": True}})
+        class Ev:
+            status = an.discord.EventStatus.active
+            async def end(self, reason=None):
+                await b.event_gone(None, 99)  # what Discord's update would trigger
+        class G:
+            async def fetch_scheduled_event(self, i):
+                return Ev()
+        asyncio.run(b.tick(G()))
+        self.assertEqual((b.marked, b.st["events"]), ([], {}))

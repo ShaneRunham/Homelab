@@ -68,6 +68,7 @@ class InspectBot(discord.Client):
         intents.guild_messages = True  # activity: when someone posts; trades: the post itself
         intents.message_content = True  # trades v2 names threads from posts (privileged, on since 2026-11-29)
         intents.voice_states = True  # activity: when someone joins voice
+        intents.guild_scheduled_events = True  # rideout events cancelled in Discord itself (announce.py)
         super().__init__(intents=intents, allowed_mentions=NO_PINGS)
         self.tree = app_commands.CommandTree(self)
         data = json.loads(ACTIVITY.read_text()) if ACTIVITY.exists() else {}
@@ -140,6 +141,13 @@ class InspectBot(discord.Client):
             self.saw(message.author)
         await self.trades.on_message(message)
         await self.media.on_message(message)
+
+    async def on_scheduled_event_update(self, before, after):
+        if after.status == discord.EventStatus.cancelled:
+            await self.announce.event_gone(after.guild, after.id)
+
+    async def on_scheduled_event_delete(self, event):
+        await self.announce.event_gone(event.guild, event.id)
 
     async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
         g = self.guild()

@@ -129,7 +129,7 @@ def battles(g) -> discord.Embed:
 def trades(g) -> discord.Embed:
     return house(GREEN, "💱 TRADES", "Got bikes to swap? Just type it here",
                  steps(["**Post** what you've got, what you want, or both. One line is fine:\n"
-                        "`Trading Jason, Terri · LF 60th 450`",
+                        "`Trading Jason · LF 70th`",
                         "**Offers go in the thread** the bot opens on your post, or in DMs.",
                         "**Sorted?** Press ✅ Done. Posting again replaces your last post, so that's your bump."]),
                  [("Rules", "Bikes and quads only · one post an hour · screenshots welcome\n"

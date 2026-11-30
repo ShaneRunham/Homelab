@@ -121,7 +121,9 @@ def post_text(d: dict, role, host, now) -> str:
     T, b = TYPES[d["type"]], d["style"] == "b"
     title = "Poll" if d["type"] == "poll" else d["title"]  # a poll's question is already in the poll box
     lines = [f"# {EMOJI['dpgs'] if b else T['emoji']} {title}"]
-    if role:
+    if d.get("everyone"):
+        lines.append("[@everyone]")
+    elif role:
         lines.append(f"[{role.mention}]")
     body = d.get("body", "").strip()
     if d["type"] in EVENTS:
@@ -262,10 +264,13 @@ class Announce:
             return g.get_channel(d["channel"])
         return next((c for c in g.text_channels if c.name.endswith(TYPES[d["type"]]["channel"])), None)
 
-    async def start(self, interaction: discord.Interaction, kind: str, ping: bool, channel):
+    async def start(self, interaction: discord.Interaction, kind: str, ping: bool, channel, everyone: bool = False):
         if not self.allowed(interaction.user):
             return await interaction.response.send_message("Only staff can make announcements.", ephemeral=True)
-        d = {"type": kind, "style": TYPES[kind]["style"], "ping": ping, "channel": channel.id if channel else None}
+        if everyone and not interaction.user.guild_permissions.mention_everyone:
+            return await interaction.response.send_message("You can't ping @everyone in this server.", ephemeral=True)
+        d = {"type": kind, "style": TYPES[kind]["style"], "ping": ping and not everyone, "everyone": everyone,
+             "channel": channel.id if channel else None}
         await interaction.response.send_modal(AnnounceForm(self, d))
 
     def render(self, g, d, member) -> dict:
@@ -276,7 +281,8 @@ class Announce:
             text = post_text(d, role, None, now)
             return {"content": text, "poll": poll_of(d)}
         if d["style"] == "card":
-            out = {"content": role.mention if role else None, "embed": card_embed(d, host, now)}
+            out = {"content": "@everyone" if d.get("everyone") else role.mention if role else None,
+                   "embed": card_embed(d, host, now)}
             if d["type"] == "rideout":
                 out["view"] = rsvp_view()
             return out
@@ -290,7 +296,9 @@ class Announce:
         note = [f"-# 👀 Preview, only you can see this. Posts in {ch.mention if ch else '(no channel found)'} {how}."]
         if out.pop("poll", None):
             note.append("-# The poll goes under it: " + " · ".join(d["answers"]) + f" ({d['hours']} h).")
-        if not self.role(g, d) and d["ping"]:
+        if d.get("everyone"):
+            note.append("-# 📣 This pings **@everyone**.")
+        elif not self.role(g, d) and d["ping"]:
             note.append(f"-# ⚠️ No **{TYPES[d['type']]['role']}** role found, so it won't ping anyone.")
         problem = self.problem(g, d, ch, out)
         if problem:
@@ -353,7 +361,7 @@ class Announce:
             return await interaction.response.send_message(problem, ephemeral=True)
         await interaction.response.defer()
         role = self.role(g, d)
-        mentions = discord.AllowedMentions(everyone=False, users=False, roles=[role] if role else False)
+        mentions = discord.AllowedMentions(everyone=bool(d.get("everyone")), users=False, roles=[role] if role else False)
         if d["style"] == "card" and d["type"] != "poll":
             msg = await ch.send(**out, allowed_mentions=mentions)
         else:

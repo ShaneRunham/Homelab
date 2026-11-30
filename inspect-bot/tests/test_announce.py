@@ -65,6 +65,10 @@ class Text(unittest.TestCase):
         d = {"type": "poll", "style": "a", "title": "Where to?", "body": "Vote below"}
         self.assertEqual(an.post_text(d, None, None, NOW), "# 🗳️ Poll\n\nVote below")
 
+    def test_everyone_replaces_role(self):
+        d = {"type": "news", "style": "a", "title": "X", "body": "y", "everyone": True}
+        self.assertEqual(an.post_text(d, self.role, None, NOW).split("\n")[1], "[@everyone]")
+
     def test_emojify_leaves_full_form(self):
         full = an.EMOJI["dpgs_1"]
         self.assertEqual(an.emojify(f"{full} :dpgs_2: :nope:"), f"{full} {an.EMOJI['dpgs_2']} :nope:")

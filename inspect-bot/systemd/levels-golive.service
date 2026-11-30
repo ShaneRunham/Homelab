@@ -1,0 +1,7 @@
+[Unit]
+Description=One-off: check the silent levels run and switch DPGS levels on if healthy (~/homelab/inspect-bot/levels_golive.py)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/homelab/inspect-bot
+ExecStart=%h/.local/share/homelab-bot-venv/bin/python %h/homelab/inspect-bot/levels_golive.py

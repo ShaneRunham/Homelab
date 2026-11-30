@@ -6,7 +6,8 @@ The level curve is Arcane's/MEE6's (5n² + 50n + 100 XP from level n to n+1), so
 reads Arcane's "has reached level N" posts and starts each member at the highest one.
 /rank: a Rider Level card (rankcard.py), only you see it, with a Share button. /leaderboard: top 10, only you see it.
 LEVELS=silent counts XP and answers /rank and /leaderboard but posts nothing (running alongside Arcane).
-LEVELS=on also posts level-ups in #🤖・bot-cmds, gives the level badge roles (no colour, one at a time) and posts the
+LEVELS=on also posts level-ups in #🤖・bot-cmds (held back while the Arcane bot is still in the server, so members
+don't get two), gives the level badge roles to everyone who qualifies (once, on switch-on), and gives the level badge roles (no colour, one at a time) and posts the
 week's top 3 riders in #🗨・main-chat on Sundays at 19:00 UK. State: levels.json (gitignored). Buttons: "lv:share:<uid>".
 """
 from __future__ import annotations
@@ -74,6 +75,10 @@ def plain(name: str) -> str:
     return re.sub(r"\s*\(@[^)]*\)\s*$", "", name) or name
 
 
+def arcane_here(g) -> bool:
+    return any(m.bot and m.name.lower().startswith("arcane") for m in g.members)
+
+
 def channel_name(ch) -> str:
     base = ch.parent if isinstance(ch, discord.Thread) and ch.parent else ch
     return getattr(base, "name", "").split("・")[-1]
@@ -85,7 +90,7 @@ class Levels:
         self.bot = bot
         self.st = json.loads(FILE.read_text()) if FILE.exists() else {}
         for k, v in (("xp", {}), ("week", {}), ("week_start", time.time()), ("media_day", {}), ("badge_roles", []),
-                     ("seeded", False), ("weekly_done", "")):
+                     ("seeded", False), ("weekly_done", ""), ("badges_synced", False)):
             self.st.setdefault(k, v)
         self.last: dict[int, float] = {}
         self.dirty = False
@@ -143,6 +148,19 @@ class Levels:
             if len(live) >= 2:
                 for m in live:
                     await self.add(m, VOICE_XP, "voice")
+        if mode() == "on" and not self.st["badges_synced"] and len(self.badge_roles(g)) == len(BADGES):
+            done = 0
+            for uid, xp in list(self.st["xp"].items()):
+                m = g.get_member(int(uid))
+                if m and not m.bot:
+                    try:
+                        if await self.sync_badge(m, level_of(xp)[0]):
+                            done += 1
+                    except discord.HTTPException as e:
+                        log.warning("levels: badge sync for %s failed: %s", m, e)
+            self.st["badges_synced"] = True
+            self.dirty = True
+            log.info("levels: badges given to %s members on switch-on", done)
         now = dt.datetime.now(UK)
         stamp = now.date().isoformat()
         if (now.weekday(), now.hour) == WEEKLY_AT and self.st["weekly_done"] != stamp:
@@ -187,7 +205,7 @@ class Levels:
             log.warning("levels: badge for %s failed: %s", member, e)
             new = None
         ch = self.channel(member.guild, LEVEL_CH)
-        if ch:
+        if ch and not arcane_here(member.guild):
             text = f"{EMOJI['dpgs_up']} **{plain(member.display_name)}** reached **level {level}**"
             if new:
                 text += f" · **{new}** unlocked"

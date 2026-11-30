@@ -12,6 +12,8 @@ Two things it does besides reporting (2026-11-26):
   staff apps Move to trades-chat / Remove listing (trades2.py, 2026-11-29, TRADES2=on).
 - Trades v3: 🤝 per-trade confirms, trader ranks (traderank.py), reports with Uphold/Dismiss, /trades, member menus
   Trade ban (staff) and Trades profile, thread renames after edits (2026-11-30).
+- Levels: XP for chat, voice and media clips, /rank card, /leaderboard, level badges, weekly top riders (levels.py,
+  2026-11-30, LEVELS=silent|on; replaces Arcane).
 - Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
 - Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
   into the post's thread (media.py, 2026-11-30, MEDIA=on).
@@ -45,6 +47,7 @@ import suggestions
 import trades2
 import media
 import trap
+import levels
 import welcome
 
 load_dotenv()
@@ -84,6 +87,7 @@ class InspectBot(discord.Client):
         self.strikes = strikes.Strikes(self)
         self.trades = trades2.Trades2(self)
         self.media = media.Media(self)
+        self.levels = levels.Levels(self)
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
@@ -107,6 +111,8 @@ class InspectBot(discord.Client):
             suggestion_tick.start()
         if not giveaway_tick.is_running():
             giveaway_tick.start()
+        if not levels_tick.is_running():
+            levels_tick.start()
         await self.set_up()
         await self.show_status()
         g = self.guild()
@@ -116,7 +122,7 @@ class InspectBot(discord.Client):
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways):  # buttons and forms of each feature
+                    self.giveaways, self.levels):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -147,6 +153,7 @@ class InspectBot(discord.Client):
         await self.trades.on_message(message)
         await self.media.on_message(message)
         await self.trap.on_message(message)
+        await self.levels.on_message(message)
 
     async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent):
         g = self.guild()
@@ -422,6 +429,29 @@ async def suggestion_tick():
             await bot.checkins.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
+
+
+@bot.tree.command(name="rank", description="Your Rider Level card (only you see it)")
+@app_commands.guild_only()
+async def rank_cmd(interaction: discord.Interaction, member: discord.Member | None = None):
+    """Levels (levels.py): the /rank card, for you or another member."""
+    await bot.levels.rank(interaction, member)
+
+
+@bot.tree.command(name="leaderboard", description="Top 10 riders by XP (only you see it)")
+@app_commands.guild_only()
+async def leaderboard_cmd(interaction: discord.Interaction):
+    await bot.levels.leaderboard(interaction)
+
+
+@tasks.loop(seconds=60)
+async def levels_tick():
+    g = bot.guild()
+    if g:
+        try:
+            await bot.levels.tick(g)
+        except Exception:
+            log.exception("levels tick failed")
 
 
 @tasks.loop(seconds=30)

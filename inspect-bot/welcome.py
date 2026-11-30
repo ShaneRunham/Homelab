@@ -21,7 +21,7 @@ from cards import house
 FILE = Path(__file__).resolve().parent / "welcome.json"
 PINK, GREY = 0xFF286E, 0x5C5F66
 JOIN = LEAVE = "arrivals"  # channel names end with these
-VERIFY, RULES, RIDEOUTS, MAIN = "verification", "rules", "rideouts", "main-chat"
+VERIFY, ROLES, RULES, RIDEOUTS, MAIN = "verification", "roles", "rules", "rideouts", "main-chat"
 log = logging.getLogger("inspect-bot.welcome")
 
 
@@ -52,10 +52,13 @@ async def avatar(member) -> bytes:
 
 
 def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
-    ver, rules, ride, main = channel(g, VERIFY), channel(g, RULES), channel(g, RIDEOUTS), channel(g, MAIN)
+    ver, roles, rules = channel(g, VERIFY), channel(g, ROLES), channel(g, RULES)
+    ride, main = channel(g, RIDEOUTS), channel(g, MAIN)
     rows = []
     if ver:
         rows.append(f"✅ **Unlock the server:** {ver.mention}")
+    if roles:
+        rows.append(f"🔔 **Pick your pings:** {roles.mention}")
     if rules:
         rows.append(f"📕 **Read the rules and find the server map:** {rules.mention}")
     if ride:

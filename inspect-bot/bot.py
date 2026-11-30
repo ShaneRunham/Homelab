@@ -27,9 +27,11 @@ from discord import app_commands
 from discord.ext import tasks
 from dotenv import load_dotenv
 
+import announce
 import checkin
 import checks
 import nicknames
+import selfroles
 import snapshot
 import strikes
 import suggestions
@@ -72,6 +74,8 @@ class InspectBot(discord.Client):
         self.strikes = strikes.Strikes(self)
         self.trades = trades2.Trades2(self)
         self.checkins = checkin.Checkins(self)
+        self.announce = announce.Announce(self)
+        self.selfroles = selfroles.SelfRoles()
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -96,7 +100,7 @@ class InspectBot(discord.Client):
             await self.trades.catch_up(g)
 
     async def on_interaction(self, interaction: discord.Interaction):
-        for box in (self.suggestions, self.strikes, self.trades, self.checkins):  # buttons and forms of each feature
+        for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -258,6 +262,18 @@ async def inspect(interaction: discord.Interaction):
     except Exception as e:
         log.exception("inspect failed")
         await interaction.followup.send(f"Inspection failed: {e}", ephemeral=True)
+
+
+@bot.tree.command(name="announce", description="Post an announcement in the DPGS house style (you see a preview first)")
+@app_commands.describe(type="What it's about: sets the colour, the ping role and the channel",
+                       ping="Ping the role for this type (default: yes)", channel="Post somewhere else instead")
+@app_commands.choices(type=[app_commands.Choice(name=t["name"], value=k) for k, t in announce.TYPES.items()])
+@app_commands.default_permissions(manage_messages=True)
+@app_commands.guild_only()
+async def announce_cmd(interaction: discord.Interaction, type: app_commands.Choice[str], ping: bool = True,
+                       channel: discord.TextChannel | None = None):
+    """/announce (announce.py): form, ephemeral preview, then Post it."""
+    await bot.announce.start(interaction, type.value, ping, channel)
 
 
 @bot.tree.context_menu(name="Give strike")

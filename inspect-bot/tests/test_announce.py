@@ -1,0 +1,78 @@
+"""Offline tests for announce.py's text (no Discord connection)."""
+import datetime as dt
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import announce as an  # noqa: E402
+
+NOW = dt.datetime(2026, 12, 1, 18, 0, tzinfo=an.UK)  # a Tuesday
+def at(y, mo, d, h, mi=0):
+    return int(dt.datetime(y, mo, d, h, mi, tzinfo=an.UK).timestamp())
+
+
+class When(unittest.TestCase):
+    def test_forms(self):
+        self.assertEqual(an.parse_when("fri 9pm", NOW), at(2026, 12, 4, 21))
+        self.assertEqual(an.parse_when("Friday at 21:00", NOW), at(2026, 12, 4, 21))
+        self.assertEqual(an.parse_when("tomorrow 20:30", NOW), at(2026, 12, 2, 20, 30))
+        self.assertEqual(an.parse_when("21:00", NOW), at(2026, 12, 1, 21))
+        self.assertEqual(an.parse_when("tonight 9pm", NOW), at(2026, 12, 1, 21))
+        self.assertEqual(an.parse_when("4 dec 20:30", NOW), at(2026, 12, 4, 20, 30))
+        self.assertEqual(an.parse_when("4th December 8pm", NOW), at(2026, 12, 4, 20))
+        self.assertEqual(an.parse_when("4/1 21:00", NOW), at(2027, 1, 4, 21))
+
+    def test_rolls_forward(self):
+        self.assertEqual(an.parse_when("17:00", NOW), at(2026, 12, 2, 17))  # already past today
+        self.assertEqual(an.parse_when("tue 5pm", NOW), at(2026, 12, 8, 17))  # today's already gone: next week
+        self.assertEqual(an.parse_when("tue 9pm", NOW), at(2026, 12, 1, 21))
+
+    def test_unknown_stays_text(self):
+        for t in ("after the meeting", "soon", "fri", "31/2 21:00", "25:00"):
+            self.assertIsNone(an.parse_when(t, NOW), t)
+        self.assertEqual(an.when_text("after school", NOW), "after school")
+        self.assertTrue(an.when_text("fri 9pm", NOW).startswith("<t:"))
+
+
+class Text(unittest.TestCase):
+    role, host = NS(mention="<@&5>"), NS(mention="<@7>")
+
+    def test_post_a(self):
+        d = {"type": "news", "style": "a", "title": "Trades v2 is live!", "body": "Intro\n- one\n  - sub\n- two",
+             "links": "Rules: #rules"}
+        t = an.post_text(d, self.role, None, NOW)
+        self.assertEqual(t.split("\n")[:2], ["# 📢 Trades v2 is live!", "[<@&5>]"])
+        self.assertIn("- one\n  - sub\n- two", t)
+        self.assertTrue(t.endswith("## 🔗 Resources:\n- Rules: #rules"))
+
+    def test_post_b_numbers_and_emoji(self):
+        d = {"type": "news", "style": "b", "title": "X", "body": "- one\n  - sub\n- two :dpgs_live:", "links": ""}
+        t = an.post_text(d, None, None, NOW)
+        self.assertTrue(t.startswith(f"# {an.EMOJI['dpgs']} X\n"))
+        self.assertIn(f"- {an.EMOJI['dpgs_1']} one\n  - sub\n- {an.EMOJI['dpgs_2']} two {an.EMOJI['dpgs_live']}", t)
+        self.assertNotIn("Resources", t)
+
+    def test_event_post(self):
+        d = {"type": "rideout", "style": "b", "title": "Friday", "body": "", "when": "fri 9pm", "where": "Docks"}
+        t = an.post_text(d, self.role, self.host, NOW)
+        self.assertIn(f"- {an.EMOJI['dpgs_1']} **When:** <t:{at(2026, 12, 4, 21)}:F>", t)
+        self.assertIn(f"- {an.EMOJI['dpgs_3']} **Host:** <@7>", t)
+        self.assertTrue(t.endswith(f"React {an.EMOJI['dpgs_yes']} if you're coming!"))
+
+    def test_emojify_leaves_full_form(self):
+        full = an.EMOJI["dpgs_1"]
+        self.assertEqual(an.emojify(f"{full} :dpgs_2: :nope:"), f"{full} {an.EMOJI['dpgs_2']} :nope:")
+
+    def test_card(self):
+        d = {"type": "rideout", "style": "card", "title": "Friday", "body": "Bring a bike", "when": "fri 9pm",
+             "where": "Docks"}
+        e = an.card_embed(d, self.host, NOW)
+        self.assertEqual((e.author.name, e.colour.value, [f.name for f in e.fields]),
+                         ("🏍️ RIDEOUT", 0x9664FF, ["When", "Where", "Host"]))
+        self.assertIn("000000000000000000", e.thumbnail.url)
+
+
+if __name__ == "__main__":
+    unittest.main()

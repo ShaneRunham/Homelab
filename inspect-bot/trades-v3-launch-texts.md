@@ -30,6 +30,8 @@ A big round of upgrades today. Here's what changed:
 **💱 Trades**
 - 🚩 Reports now show both Roblox names, the time and a screenshot. To get items back the victim opens a BLS ticket: bikelifesociety.com/support (only BLS can return items).
 - Trades count when both sides confirm; trader ranks are given automatically. Fake trades to farm a rank = rank removed.
+- 🚩 Each report has **✅ Uphold** (removes their rank, freezes their count) and **✖️ Dismiss**. Uphold needs a short note.
 - **Remove listing** straight away for any Robux, real-money or other-game offer: asking alone can get them BLS trade-banned.
 - **⛔ Trade ban:** right-click a member › Apps › **Trade ban**, with a reason. Blocks <#000000000000000000>, removes any trader rank, logged in <#000000000000000000>. Run it again to lift it.
+- Listings posted before today keep the old ✅ Done; trades on them don't count. Staff listings now get a thread too.
 **🎨 Role colours** are refreshed, and ping roles no longer have a colour.

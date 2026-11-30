@@ -84,6 +84,7 @@ def thread_name(content: str, author: str) -> str:
         text = lines[0]
     else:  # first line was only "Trading" / "LF": use the list under it
         text = ", ".join(kept)
+    author = re.sub(r"\s*\(@[^)]*\)\s*$", "", author) or author  # "Jdot (@Jscott12230)" -> "Jdot"
     tail = f" · {author}"
     room = 100 - len(tail)
     if len(text) > room:

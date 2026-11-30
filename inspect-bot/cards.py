@@ -230,3 +230,24 @@ def verification(g) -> discord.Embed:
                   ("🔒 Stay safe", "Bloxlink **never** asks for your Roblox password. Anything that does is a scam",
                    False)],
                  footer="DPGS · Earn your spot · stuck? ping a staff member")
+
+
+# --- 🏍️ rideouts and 🎉 giveaways (2026-11-30, Shane) -------------------------------------------------------
+def rideouts(g) -> discord.Embed:
+    return house(PURPLE, "🏍️ RIDEOUTS", "Ride with the crew",
+                 steps([f"**Staff post every rideout here** with the time and meet point. Turn on 🏍️ Rideouts in "
+                        f"{ch(g, 'roles')} to get pinged",
+                        "**Tap Interested** on the event (top of the channel list › **Events**) and Discord reminds "
+                        "you when it starts",
+                        f"**Jump in {ch(g, 'Rideout VC')}** when it starts and ride together"]),
+                 [("Good to know", f"Times show in your own time zone · rideout rules and strikes: {ch(g, 'rules')}",
+                   False)])
+
+
+def giveaways(g) -> discord.Embed:
+    return house(PINK, "🎉 GIVEAWAYS", "Win stuff just for being here",
+                 steps(["**Tap 🎉 Enter** on a giveaway. Tap it again to back out",
+                        "**Wait for the draw.** Each giveaway shows when it ends",
+                        "**Winners get pinged** in a reply right here. Didn't win? There's always the next one"]),
+                 [("Good to know", f"Verified members only · winners have to still be in the server · turn on "
+                                   f"🎉 Giveaways in {ch(g, 'roles')} to hear about new ones", False)])

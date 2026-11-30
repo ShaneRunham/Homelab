@@ -63,6 +63,9 @@ class Names(unittest.TestCase):
         self.assertEqual(md.thread_name("<@123> <:dpgs:1>", "photo", "Jdot"), "📸 Photo · Jdot")
         self.assertEqual(md.thread_name("https://vm.tiktok.com/x PROD BY <@5>", "clip", "ShowTime"), "PROD BY · ShowTime")
 
+    def test_roblox_suffix_dropped(self):
+        self.assertEqual(md.thread_name("", "video", "Jdot (@Jscott12230)"), "🎬 Video · Jdot")
+
     def test_length(self):
         n = md.thread_name("x" * 200, "photo", "Jdot")
         self.assertEqual(len(n), 100)

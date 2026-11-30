@@ -85,6 +85,7 @@ def grouped(what: str, content: str, since_last: float) -> bool:
 def thread_name(content: str, what: str, author: str) -> str:
     """The caption, else "🎬 Video"; then " · author"."""
     text = caption(content) or {"photo": "📸 Photo", "video": "🎬 Video", "clip": "🎬 Clip"}[what]
+    author = re.sub(r"\s*\(@[^)]*\)\s*$", "", author) or author  # "Jdot (@Jscott12230)" -> "Jdot"
     tail = f" · {author}"
     room = 100 - len(tail)
     if len(text) > room:

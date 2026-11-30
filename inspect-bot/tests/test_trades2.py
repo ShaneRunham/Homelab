@@ -31,6 +31,9 @@ class ThreadName(unittest.TestCase):
         self.assertEqual(t2.thread_name("", "Jdot"), "Trade · Jdot")
         self.assertEqual(t2.thread_name("Trading", "Jdot"), "Trade · Jdot")
 
+    def test_roblox_suffix_dropped(self):
+        self.assertEqual(t2.thread_name("Anyone have winco", "Jdot (@Jscott12230)"), "Anyone have winco · Jdot")
+
     def test_fits_discord_limit(self):
         name = t2.thread_name("Trading " + ", ".join(["Ghostface StarkVarg"] * 20), "A very long display name here")
         self.assertLessEqual(len(name), 100)

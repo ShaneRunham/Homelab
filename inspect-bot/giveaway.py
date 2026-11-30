@@ -110,6 +110,9 @@ class GiveawayForm(discord.ui.Modal):
                 f"(up to {MAX_DAYS} days).", ephemeral=True, view=buttons(("Edit", "✏️", f"gw:edit:{interaction.user.id}",
                                                                            discord.ButtonStyle.secondary)))
         self.d["ends"] = end
+        # a length ("2h") counts from Post it, not from the form; a set time ("fri 9pm") stays put
+        self.d["secs"] = end - int(discord.utils.utcnow().timestamp()) if not parse_when(self.d["length"],
+                                                                                         discord.utils.utcnow()) else None
         self.box.drafts[interaction.user.id] = self.d
         await self.box.preview(interaction)
 
@@ -175,6 +178,8 @@ class Giveaways:
         ch = self.channel(g, d)
         if problem := self.problem(g, ch):
             return await interaction.response.send_message(problem, ephemeral=True)
+        if d.get("secs"):
+            d["ends"] = int(discord.utils.utcnow().timestamp()) + d["secs"]
         if d["ends"] <= discord.utils.utcnow().timestamp() + 30:
             return await interaction.response.send_message("That end time has passed. Press Edit and set a new one.",
                                                            ephemeral=True)

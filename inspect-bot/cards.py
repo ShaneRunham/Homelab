@@ -82,29 +82,33 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "verification": "Link your Roblox to unlock the server",
     "arrivals": "Who's joined and who's left",
     "roles": "Pick which pings you get",
+    "trap": "Spam trap: never post here",
     "announcements": "Official DPGS news",
-    "giveaways": "Staff giveaways",
+    "giveaways": "Giveaways: tap 🎉 Enter to join",
     "activity-check": "Monthly check-in: press ✅ I'm active",
     "bike-life-news": "News from Bike Life Society",
     "main-chat": "General chat for the crew",
-    "media": "Clips, screenshots and edits",
+    "media": "Photos, videos and clips: comments go in each post's thread",
     "wall-of-shame": "The best fails and bails",
     "gta-vi-chat": "GTA VI talk, no story spoilers",
     "suggestions": "Ideas for DPGS and BLS: press the button",
-    "bot-cmds": "Bot commands go here",
+    "bot-cmds": "Bot commands, `/rank` and level-ups",
     "main vc": "Hang out and chat",
-    "rideouts": "Rideout plans and times (UK time)",
+    "rideouts": "Rideouts: tap Interested on the event for a reminder",
     "battles": "Challenge riders and settle it on the road",
     "clothing-templates": "BLS kit templates: paint your fit",
     "rideout vc": "Where rideouts happen",
     "tryout vc": "Tryouts with staff",
-    "trades": "Post your trades, offers go in the thread",
+    "trades": "Post your trade: offers in the thread, 🤝 when it's done",
     "trades-chat": "Talk trades: values, rarity, deals",
 }
 
 
 def server_map(g) -> discord.Embed:
     fields = []
+    loose = [c for c in g.text_channels if c.category is None and c.name.split("・")[-1].lower() in MAP]
+    if loose:
+        fields.append(("Keep out", "\n".join(f"{c.mention} {MAP[c.name.split('・')[-1].lower()]}" for c in loose), False))
     for cat in g.categories:
         rows = [f"{c.mention} {MAP[c.name.split('・')[-1].lower()]}" for c in cat.channels
                 if c.name.split("・")[-1].lower() in MAP]

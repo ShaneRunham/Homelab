@@ -16,6 +16,7 @@ Two things it does besides reporting (2026-11-26):
   2026-11-30, LEVELS=silent|on; replaces Arcane).
 - Staff log: #staff-log with a thread per log (stafflog.py); mod log of deletes, edits, nicknames, kicks,
   bans and leaves (modlog.py, 2026-11-30).
+- Weekly summary: Sundays 18:55 a DM to Shane with the week's numbers (summary.py, SUMMARY=on).
 - Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
 - Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
   into the post's thread (media.py, 2026-11-30, MEDIA=on).
@@ -52,6 +53,7 @@ import media
 import trap
 import levels
 import modlog
+import summary
 import welcome
 
 load_dotenv()
@@ -94,6 +96,7 @@ class InspectBot(discord.Client):
         self.media = media.Media(self)
         self.levels = levels.Levels(self)
         self.modlog = modlog.ModLog(self)
+        self.summary = summary.Summary(self)
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
@@ -143,6 +146,8 @@ class InspectBot(discord.Client):
     async def on_member_remove(self, member):
         if member.guild == self.guild():
             asyncio.create_task(self.modlog.on_member_remove(member))
+            if not member.bot:
+                self.summary.bump("leaves")
             await self.show_status()
             if not member.bot:
                 await self.welcome.left(member)  # REVOKED licence in arrivals
@@ -204,6 +209,7 @@ class InspectBot(discord.Client):
     # --- names ----------------------------------------------------------------
     async def on_member_join(self, member):
         if member.guild == self.guild() and not member.bot:
+            self.summary.bump("joins")
             self.remember(member)
             await self.show_status()
             await self.welcome.joined(member)  # Rider Licence welcome in arrivals
@@ -473,6 +479,10 @@ async def levels_tick():
             await bot.levels.tick(g)
         except Exception:
             log.exception("levels tick failed")
+        try:
+            await bot.summary.tick(g)
+        except Exception:
+            log.exception("summary tick failed")
 
 
 @tasks.loop(seconds=30)

@@ -97,12 +97,16 @@ def card_view(c: dict) -> discord.ui.View:
     return v
 
 
-def names(g: discord.Guild, ids: list[int]) -> str:
+def names(g: discord.Guild, ids: list[int], xp=None) -> str:
+    """Mentions, with each member's XP from the last 30 days when xp (uid -> int) is given, busiest first."""
+    if xp:
+        ids = sorted(ids, key=lambda u: -xp(u))
     out = []
     for u in ids:
         m = g.get_member(u)
-        out.append(m.mention if m else f"<@{u}> (left)")
-    return ", ".join(out) or "nobody"
+        tag = m.mention if m else f"<@{u}> (left)"
+        out.append(f"{tag} · {xp(u):,} XP" if xp else tag)
+    return (", " if not xp else "\n").join(out) or "nobody"
 
 
 # --- the feature -------------------------------------------------------------------
@@ -195,14 +199,17 @@ class Checkins:
         if not rep:
             return
         done, missed, twice = sort_out(self.st, c)
+        lv = getattr(self.bot, "levels", None)
+        xp = lv.recent if lv and lv.counting_since() else None
         e = discord.Embed(colour=PINK if missed else 0x30A46C,
                           title=f"🎯 Activity check {c['month']}: {len(done)}/{len(c['eligible'])} checked in",
-                          description=f"**✅ Checked in ({len(done)})**\n{names(g, done)}\n\n"
-                                      f"**❌ Didn't check in ({len(missed)})**\n{names(g, missed)}"[:4000])
+                          description=f"**✅ Checked in ({len(done)})**\n{names(g, done, xp)}\n\n"
+                                      f"**❌ Didn't check in ({len(missed)})**\n{names(g, missed, xp)}"[:4000])
         if twice:
-            e.add_field(name=f"⚫ Missed this one and last month's too ({len(twice)})", value=names(g, twice)[:1000],
+            e.add_field(name=f"⚫ Missed this one and last month's too ({len(twice)})", value=names(g, twice, xp)[:1000],
                         inline=False)
-        e.set_footer(text="Only the button counts. Higher Ups and above are left out. The bot doesn't kick anyone.")
+        since = f" XP = last 30 days (counted since {lv.counting_since()})." if xp else ""
+        e.set_footer(text="Only the button counts. Higher Ups and above are left out. The bot doesn't kick anyone." + since)
         v = discord.ui.View(timeout=None)
         if missed:
             v.add_item(discord.ui.Button(label=f"Nudge the {len(missed)} who missed it", emoji="📨",

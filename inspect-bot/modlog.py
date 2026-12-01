@@ -111,6 +111,8 @@ class ModLog:
         banned, _ = await self.who(g, discord.AuditLogAction.ban, member.id, within=30)
         if banned:
             return  # logged by on_ban (or the spam trap)
+        if by and getattr(self.bot, "summary", None):
+            self.bot.summary.bump("kicks")
         e = discord.Embed(colour=RED if by else GREY, title="👢 Kicked" if by else "🚪 Left",
                           description=f"{member.mention} · `{member.id}` · {member}")
         if by:
@@ -123,6 +125,8 @@ class ModLog:
         by, reason = await self.who(g, discord.AuditLogAction.ban, user.id)
         if (by and by.id == self.bot.user.id) or (reason or "").startswith("Posted in #trap"):
             return  # the spam trap logs its own
+        if getattr(self.bot, "summary", None):
+            self.bot.summary.bump("bans")
         e = discord.Embed(colour=RED, title="🔨 Banned", description=f"{user.mention} · `{user.id}` · {user}")
         e.add_field(name="By", value=by.mention if by else "unknown").add_field(name="Reason", value=reason or "none given")
         await self.post(g, e)

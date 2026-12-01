@@ -34,7 +34,7 @@ class Curve(unittest.TestCase):
 class Earning(unittest.TestCase):
     def box(self):
         b = lv.Levels.__new__(lv.Levels)
-        b.st = {"xp": {}, "week": {}, "media_day": {}, "badge_roles": []}
+        b.st = {"xp": {}, "week": {}, "media_day": {}, "badge_roles": [], "daily": {}}
         b.last, b.dirty = {}, False
         return b
 
@@ -63,6 +63,14 @@ class Earning(unittest.TestCase):
                 b.last.clear()
                 asyncio.run(b.on_message(self.msg()))
         self.assertEqual(b.st["media_day"]["7"][1], 3)
+
+    def test_recent_counts_last_30_days(self):
+        import datetime as dt
+        b = self.box()
+        today = dt.datetime.now(lv.UK).date()
+        b.st["daily"] = {(today - dt.timedelta(days=d)).isoformat(): {"7": 100} for d in (0, 10, 29, 30, 40)}
+        self.assertEqual(b.recent(7), 300)
+        self.assertEqual(b.counting_since(), (today - dt.timedelta(days=40)).isoformat())
 
     def test_off_does_nothing(self):
         b = self.box()

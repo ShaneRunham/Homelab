@@ -90,7 +90,7 @@ class Levels:
         self.bot = bot
         self.st = json.loads(FILE.read_text()) if FILE.exists() else {}
         for k, v in (("xp", {}), ("week", {}), ("week_start", time.time()), ("media_day", {}), ("badge_roles", []),
-                     ("seeded", False), ("weekly_done", ""), ("badges_synced", False)):
+                     ("seeded", False), ("weekly_done", ""), ("badges_synced", False), ("daily", {})):
             self.st.setdefault(k, v)
         self.last: dict[int, float] = {}
         self.dirty = False
@@ -110,12 +110,22 @@ class Levels:
         before = level_of(self.xp(member.id))[0]
         self.st["xp"][str(member.id)] = self.xp(member.id) + amount
         self.st["week"][str(member.id)] = self.st["week"].get(str(member.id), 0) + amount
+        day = self.st["daily"].setdefault(dt.datetime.now(UK).date().isoformat(), {})
+        day[str(member.id)] = day.get(str(member.id), 0) + amount
         self.dirty = True
         after = level_of(self.xp(member.id))[0]
         if after > before and mode() == "on":
             await self.level_up(member, after)
 
     # --- earning ---------------------------------------------------------------------------
+    def recent(self, uid: int, days: int = 30) -> int:
+        """XP earned in the last `days` days (kept for 35), for the activity check report."""
+        since = (dt.datetime.now(UK).date() - dt.timedelta(days=days - 1)).isoformat()
+        return sum(d.get(str(uid), 0) for day, d in self.st.get("daily", {}).items() if day >= since)
+
+    def counting_since(self) -> str | None:
+        return min(self.st.get("daily", {}), default=None)
+
     async def on_message(self, message: discord.Message):
         if mode() not in ("silent", "on") or message.author.bot or message.webhook_id:
             return
@@ -163,6 +173,9 @@ class Levels:
             log.info("levels: badges given to %s members on switch-on", done)
         now = dt.datetime.now(UK)
         stamp = now.date().isoformat()
+        keep = (now.date() - dt.timedelta(days=35)).isoformat()
+        for day in [d for d in self.st["daily"] if d < keep]:
+            del self.st["daily"][day]
         if (now.weekday(), now.hour) == WEEKLY_AT and self.st["weekly_done"] != stamp:
             self.st["weekly_done"] = stamp
             if mode() == "on":

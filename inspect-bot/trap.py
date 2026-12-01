@@ -80,6 +80,8 @@ class Trap:
             log.warning("trap: couldn't ban %s: %s", m, e)
             done = f"⚠️ Couldn't remove them: {e}"
         log.info("trap: %s %s", done, m)
+        if getattr(self.bot, "summary", None):
+            self.bot.summary.bump("trap")
         ch = await stafflog.target(self.bot, g, "trap")
         if ch:
             e = discord.Embed(colour=RED, title=f"🪤 Spam trap · {m}"[:256], description=f">>> {snippet(message.content)}")

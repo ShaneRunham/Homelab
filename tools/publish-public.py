@@ -25,8 +25,9 @@ NOTES = ("README.md", "CHANGELOG.md", "HANDOFF.md", "OVERHAUL.md", "*-plan.md", 
 REPOS = {  # source repo folder name -> [(public repo, subfolder or "", extra excluded globs)]
     "homelab": [
         ("Homelab", "", ["discord-bot/*", "radio/*", "public/*", "maintenance/*", "psp/*", "forgejo-runner/*",
-                         "home-assistant/panel/source/*", "home-assistant/panel/mockup/*"]),
+                         "home-assistant/panel/source/*", "home-assistant/panel/mockup/*", "inspect-bot/*"]),
         ("Hideout-Bot", "discord-bot", []),
+        ("DPGS-Bot", "inspect-bot", ["assets/*", "*launch-texts.md", "fix.py", "rename.py"]),
         ("Hideout-Radio", "radio", []),
     ],
     "tv-launcher": [

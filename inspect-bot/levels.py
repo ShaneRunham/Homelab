@@ -75,6 +75,13 @@ def plain(name: str) -> str:
     return re.sub(r"\s*\(@[^)]*\)\s*$", "", name) or name
 
 
+def bare(name: str) -> str:
+    """Leaderboard name: no (@RobloxUser) and no decorative emoji or symbols, so lines fit on a phone."""
+    import unicodedata
+    keep = "".join(ch for ch in plain(name) if unicodedata.category(ch)[0] in "LNZP" and ch not in "\u200d")
+    return re.sub(r"\s+", " ", keep).strip(" ·-_") or plain(name)
+
+
 def arcane_here(g) -> bool:
     return any(m.bot and m.name.lower().startswith("arcane") for m in g.members)
 
@@ -271,11 +278,11 @@ class Levels:
         g = interaction.guild
         rows = self.ranked(g, self.st["xp"])[:10]
         marks = ["🥇", "🥈", "🥉"] + [EMOJI[f"dpgs_{n}"] for n in range(4, 10)] + ["🔟"]
-        lines = [f"{marks[k]} **{plain(m.display_name)}** · lvl {level_of(x)[0]} · {short(x)} XP"
-                 for k, (m, x) in enumerate(rows)]
+        lines = [f"{marks[k]} **{bare(m.display_name)}** · {level_of(x)[0]} · {short(x)}" for k, (m, x) in enumerate(rows)]
         pos, _ = self.position(g, interaction.user.id)
         e = cards.house(cards.PINK, "🏆 LEADERBOARD", "Top riders of all time",
-                        ("\n".join(lines) or "Nobody has XP yet.") + f"\n\n-# You: #{pos} · `/rank` for your card")
+                        ("-# level · XP\n" + "\n".join(lines) if lines else "Nobody has XP yet.")
+                        + f"\n\n-# You: #{pos} · `/rank` for your card")
         await interaction.response.send_message(embed=e, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
     async def handle(self, interaction: discord.Interaction) -> bool:

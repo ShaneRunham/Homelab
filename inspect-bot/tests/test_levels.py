@@ -29,6 +29,10 @@ class Curve(unittest.TestCase):
     def test_formatting(self):
         self.assertEqual([lv.short(n) for n in (950, 1000, 31240)], ["950", "1k", "31.2k"])
         self.assertEqual(lv.plain("Jdot (@Jscott12230)"), "Jdot")
+        self.assertEqual(lv.bare("🌇 BlackiChan69 🌆"), "BlackiChan69")
+        self.assertEqual(lv.bare("Backwheel bandit 👨🏻\u200d🦽🌬"), "Backwheel bandit")
+        self.assertEqual(lv.bare("𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊♛"), "𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊")
+        self.assertEqual(lv.bare("❄️"), "❄️")  # nothing left: keep the name as it is
 
 
 class Earning(unittest.TestCase):

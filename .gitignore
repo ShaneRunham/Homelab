@@ -88,4 +88,6 @@ inspect-bot/checkins.json
 inspect-bot/announce.json
 inspect-bot/levels.json
 inspect-bot/summary.json
+inspect-bot/rides.json
+inspect-bot/garage.json
 inspect-bot/giveaways.json

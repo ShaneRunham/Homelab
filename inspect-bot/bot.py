@@ -17,6 +17,7 @@ Two things it does besides reporting (2026-11-26):
 - Staff log: #staff-log with a thread per log (stafflog.py); mod log of deletes, edits, nicknames, kicks,
   bans and leaves (modlog.py, 2026-11-30).
 - Weekly summary: Sundays 18:55 a DM to Shane with the week's numbers (summary.py, SUMMARY=on).
+- Rides: Who's riding? ride calls, ride recaps; garage and /rider profile (rides.py, garage.py, 2026-12-01).
 - Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
 - Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
   into the post's thread (media.py, 2026-11-30, MEDIA=on).
@@ -54,6 +55,8 @@ import trap
 import levels
 import modlog
 import summary
+import rides
+import garage
 import welcome
 
 load_dotenv()
@@ -97,6 +100,8 @@ class InspectBot(discord.Client):
         self.levels = levels.Levels(self)
         self.modlog = modlog.ModLog(self)
         self.summary = summary.Summary(self)
+        self.rides = rides.Rides(self)
+        self.garage = garage.Garage(self)
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
@@ -131,7 +136,7 @@ class InspectBot(discord.Client):
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -173,6 +178,7 @@ class InspectBot(discord.Client):
             self.trades.on_post_edited(g, payload.message_id)  # trades v3: rename the thread after edits
 
     async def on_scheduled_event_update(self, before, after):
+        self.rides.on_event_update(after, self.announce.st)
         if after.status == discord.EventStatus.cancelled:
             await self.announce.event_gone(after.guild, after.id)
 
@@ -465,6 +471,56 @@ async def rank_cmd(interaction: discord.Interaction, member: discord.Member | No
     await bot.levels.rank(interaction, member)
 
 
+@bot.tree.command(name="ride", description="Call a ride: ping @Rideouts and see who's in")
+@app_commands.guild_only()
+async def ride_cmd(interaction: discord.Interaction):
+    """Who's riding? (rides.py)."""
+    await bot.rides.start(interaction)
+
+
+garage_cmd = app_commands.Group(name="garage", description="Your bikes and quads", guild_only=True)
+
+
+@garage_cmd.command(name="add", description="Add a bike or quad to your garage")
+async def garage_add(interaction: discord.Interaction, bike: str):
+    await bot.garage.add(interaction, bike)
+
+
+@garage_cmd.command(name="remove", description="Take a bike out of your garage")
+async def garage_remove(interaction: discord.Interaction, bike: str):
+    await bot.garage.remove(interaction, bike)
+
+
+@garage_remove.autocomplete("bike")
+async def garage_remove_ac(interaction: discord.Interaction, current: str):
+    return await bot.garage.complete_mine(interaction, current)
+
+
+@garage_cmd.command(name="view", description="See your garage, or someone else's (only you see it)")
+async def garage_view(interaction: discord.Interaction, member: discord.Member | None = None):
+    await bot.garage.view(interaction, member)
+
+
+@garage_cmd.command(name="find", description="Who owns this bike? (only you see it)")
+async def garage_find(interaction: discord.Interaction, bike: str):
+    await bot.garage.find(interaction, bike)
+
+
+@garage_find.autocomplete("bike")
+async def garage_find_ac(interaction: discord.Interaction, current: str):
+    return await bot.garage.complete_all(interaction, current)
+
+
+bot.tree.add_command(garage_cmd)
+
+
+@bot.tree.command(name="rider", description="A rider's DPGS profile card (only you see it)")
+@app_commands.guild_only()
+async def rider_cmd(interaction: discord.Interaction, member: discord.Member | None = None):
+    """Rider profile (garage.py)."""
+    await bot.garage.rider(interaction, member)
+
+
 @bot.tree.command(name="leaderboard", description="Top 10 riders by XP (only you see it)")
 @app_commands.guild_only()
 async def leaderboard_cmd(interaction: discord.Interaction):
@@ -483,6 +539,10 @@ async def levels_tick():
             await bot.summary.tick(g)
         except Exception:
             log.exception("summary tick failed")
+        try:
+            await bot.rides.tick(g)
+        except Exception:
+            log.exception("rides tick failed")
 
 
 @tasks.loop(seconds=30)

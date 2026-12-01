@@ -83,8 +83,11 @@ async def run():
             stack = moving + [r for r in below if not r.managed]
             for r in sorted([r for r in below if r.managed], key=lambda r: r.position):
                 stack.insert(min(max(r.position - 1, 0), len(stack)), r)
-            await g.edit_role_positions({r: k + 1 for k, r in enumerate(stack) if not r.managed},
-                                        reason="Levels badges next to the trader ranks")
+            try:  # cosmetic only; never block the switch-on over it
+                await g.edit_role_positions({r: k + 1 for k, r in enumerate(stack) if not r.managed},
+                                            reason="Levels badges next to the trader ranks")
+            except discord.HTTPException as ex:
+                print("role order not changed:", ex)
             env = (HERE / ".env").read_text()
             env = re.sub(r"(?m)^LEVELS=.*$", "LEVELS=on", env) if re.search(r"(?m)^LEVELS=", env) else env + "\nLEVELS=on\n"
             (HERE / ".env").write_text(env)
@@ -98,6 +101,9 @@ async def run():
                              if arcane else "- Level-up posts are on\n")
                           + "\n**Next:** kick Arcane, then tell Claude \"post the levels announcement\" (the draft is ready).")
             result["ok"] = True
+        except Exception:
+            import traceback
+            traceback.print_exc()
         finally:
             await c.close()
 

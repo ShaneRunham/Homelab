@@ -1,6 +1,6 @@
 """Who's riding? + ride recaps (2026-12-01, Shane; rides-plan.md).
 
-Who's riding: a pinned card in #🏍️・rideouts with 🏍️ Start a ride (and /ride). The caller says where (optional) and
+Who's riding: 🏍️ Start a ride on the pinned #🏍️・rideouts card (cards.rideouts + card_view here) and /ride. The caller says where (optional) and
 when (now / 15 / 30 / 60 min); the bot pings @Rideouts with I'm in / Can't. At RIDE_AT riders it flips to "Ride's on",
 pings the riders and links 🏍️・Rideout VC. Unfilled calls expire EXPIRE_H hours after the start time. One call per
 member per hour; the caller or staff can cancel.
@@ -74,15 +74,6 @@ def call_view(r: dict) -> discord.ui.View | None:
     if r["status"] == "open":
         v.add_item(discord.ui.Button(label="Cancel", style=discord.ButtonStyle.danger, custom_id=f"rd:cancel:{r['n']}"))
     return v
-
-
-def card(g) -> discord.Embed:
-    return cards.house(cards.PURPLE, "🏍️ WHO'S RIDING?", "Fancy a ride? Get one going",
-                       cards.steps(["**Tap Start a ride.** Say where, and now or later",
-                                    "**@Rideouts gets pinged.** People tap **I'm in**",
-                                    f"**{RIDE_AT} riders and it's on.** Jump in {cards.ch(g, VC)}"]),
-                       [("Good to know", f"One ride call per person an hour · it expires after {EXPIRE_H} hours if "
-                                         "nobody's in · after the ride you get a recap", False)])
 
 
 def card_view() -> discord.ui.View:

@@ -238,14 +238,15 @@ def verification(g) -> discord.Embed:
 
 # --- 🏍️ rideouts and 🎉 giveaways (2026-11-30, Shane) -------------------------------------------------------
 def rideouts(g) -> discord.Embed:
+    """One card for #rideouts: planned rides + the Start a ride button (rides.card_view)."""
     return house(PURPLE, "🏍️ RIDEOUTS", "Ride with the crew",
-                 steps([f"**Staff post every rideout here** with the time and meet point. Turn on 🏍️ Rideouts in "
-                        f"{ch(g, 'roles')} to get pinged",
-                        "**Tap Interested** on the event (top of the channel list › **Events**) and Discord reminds "
-                        "you when it starts",
-                        f"**Jump in {ch(g, 'Rideout VC')}** when it starts and ride together"]),
-                 [("Good to know", f"Times show in your own time zone · rideout rules and strikes: {ch(g, 'rules')}",
-                   False)])
+                 steps(["**Planned rides:** staff post them here. Tap **Interested** on the event (top of the channel "
+                        "list › **Events**) and Discord reminds you",
+                        "**Fancy one now?** Tap **🏍️ Start a ride**. @Rideouts gets pinged and people tap **I'm in**",
+                        f"**3 riders and it's on.** Jump in {ch(g, 'Rideout VC')} and ride together"]),
+                 [("Good to know", f"Turn on 🏍️ Rideouts in {ch(g, 'roles')} to get pinged · times show in your own "
+                                   "time zone · one ride call each per hour · you get a recap after every ride · "
+                                   f"rules and strikes: {ch(g, 'rules')}", False)])
 
 
 def giveaways(g) -> discord.Embed:

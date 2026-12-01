@@ -4,7 +4,7 @@ channels, safety settings and member activity and posts the report in #bot-testi
 Two things it does besides reporting (2026-11-26):
 - Activity: notes when each member last sent a message or joined voice (times only, never message content),
   kept in activity.json, so the report can list members quiet for 2+ weeks.
-- Names: when Bloxlink renames someone to "RobloxName (@RobloxUser)", it renames them to
+- Names (self-renames get the handle added back too, 2026-12-01): when Bloxlink renames someone to "RobloxName (@RobloxUser)", it renames them to
   "TheirServerName (@RobloxUser)", using the names remembered in names.json (see nicknames.py).
 - Welcome: a Rider Licence card for each join, redrawn VERIFIED when they verify, REVOKED on leave (welcome.py).
 - Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
@@ -235,8 +235,9 @@ class InspectBot(discord.Client):
         if before.nick == after.nick:
             return
         if not nicknames.SUFFIX.search(after.display_name):
-            self.remember(after)  # they changed their own name: use it from now on
-            return
+            self.remember(after)  # they changed their own name: keep it, and the Roblox handle goes back on below
+        if after.top_role >= after.guild.me.top_role:
+            return  # ranked above the bot: Discord won't let it rename them
         if "BLOXLINK_API_KEY" not in os.environ:
             return
         async with aiohttp.ClientSession() as s:  # trust Bloxlink's link, not whatever is in the nickname

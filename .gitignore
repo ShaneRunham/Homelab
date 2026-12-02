@@ -91,4 +91,6 @@ inspect-bot/levels.json
 inspect-bot/summary.json
 inspect-bot/rides.json
 inspect-bot/garage.json
+inspect-bot/plates.json
+inspect-bot/plates_cache/
 inspect-bot/giveaways.json

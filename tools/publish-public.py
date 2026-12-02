@@ -27,7 +27,7 @@ REPOS = {  # source repo folder name -> [(public repo, subfolder or "", extra ex
         ("Homelab", "", ["discord-bot/*", "radio/*", "public/*", "maintenance/*", "psp/*", "forgejo-runner/*",
                          "home-assistant/panel/source/*", "home-assistant/panel/mockup/*", "inspect-bot/*"]),
         ("Hideout-Bot", "discord-bot", []),
-        ("DPGS-Bot", "inspect-bot", ["assets/*", "*launch-texts.md", "fix.py", "rename.py"]),
+        ("DPGS-Bot", "inspect-bot", ["assets/*", "*launch-texts.md", "fix.py", "rename.py", "plate-draft/*", "plates_launch.py"]),
         ("Hideout-Radio", "radio", []),
     ],
     "tv-launcher": [

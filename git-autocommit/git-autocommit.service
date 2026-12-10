@@ -1,5 +1,5 @@
 [Unit]
-Description=Commit leftover changes in homelab and tv-launcher git repos
+Description=Commit leftover changes in the homelab git repo
 
 [Service]
 Type=oneshot

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Publishes cleaned public copies of Shane's projects to GitHub (2026-11-16): Homelab, Hideout-Bot, Hideout-Radio
-(from ~/homelab) and Hideout-Home (from ~/tv-launcher; all three were VICE-* until 2026-11-25). The full history stays private (Forgejo, and the GitHub copies
-homelab-private / vice-home-private).
+"""Publishes cleaned public copies of Shane's projects to GitHub (2026-11-16): Homelab, Hideout-Bot and DPGS-Bot
+(from ~/homelab). Hideout-Radio and Hideout-Home were dropped and made private on 2026-12-10 (slim-down). The full
+history stays private (Forgejo, and the GitHub copy homelab-private).
 
 Each copy is the committed files of the source repo, minus private working notes, media (third-party artwork, logos,
 fonts, videos) and machine-specific bits, with personal details swapped for placeholders. The real values live in
 ~/.config/public-mirror/scrub.json (never in git). Before pushing it checks the result: if any real value, a
 Tailscale address, a MAC address, a Discord ID or anything gitleaks flags is left, it pushes nothing and says why.
 
-Run by the shared post-commit hook in the background (homelab and tv-launcher); safe to run by hand any time:
-  ~/homelab/tools/publish-public.py ~/homelab        (or ~/tv-launcher; --dry-run builds and checks without pushing)
+Run by the post-commit hook in the background (homelab); safe to run by hand any time:
+  ~/homelab/tools/publish-public.py ~/homelab        (--dry-run builds and checks without pushing)
 Snapshots are committed in ~/.local/share/public-mirrors/<repo> under Shane's GitHub noreply email, so the repos show
 him as contributor (his pick, 2026-11-16: new work counts on the graph in both the private and the public copy)."""
 import fnmatch, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
@@ -24,15 +24,9 @@ NOTES = ("README.md", "CHANGELOG.md", "HANDOFF.md", "OVERHAUL.md", "*-plan.md", 
          "expiries.json")
 REPOS = {  # source repo folder name -> [(public repo, subfolder or "", extra excluded globs)]
     "homelab": [
-        ("Homelab", "", ["discord-bot/*", "radio/*", "public/*", "maintenance/*", "psp/*", "forgejo-runner/*",
-                         "home-assistant/panel/source/*", "home-assistant/panel/mockup/*", "inspect-bot/*"]),
+        ("Homelab", "", ["discord-bot/*", "public/*", "maintenance/*", "psp/*", "forgejo-runner/*", "inspect-bot/*"]),
         ("Hideout-Bot", "discord-bot", []),
         ("DPGS-Bot", "inspect-bot", ["assets/*", "*launch-texts.md", "fix.py", "rename.py", "plate-draft/*", "plates_launch.py"]),
-        ("Hideout-Radio", "radio", []),
-    ],
-    "tv-launcher": [
-        ("Hideout-Home", "", ["mockup/*", "tools/perf/results-*", "tools/tvshot", "tools/tvkey", "tools/tvopen",
-                           "public/*"]),
     ],
 }
 LEFTOVERS = {  # checked after scrubbing, on top of every real value in scrub.json

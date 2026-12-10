@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Nightly: commit anything left uncommitted in the homelab and tv-launcher repos.
+# Nightly: commit anything left uncommitted in the homelab repo.
 # Refuses (and alerts on Discord) if a staged file looks like it holds a secret.
 set -uo pipefail
-REPOS=(/home/shanerunham/homelab /home/shanerunham/tv-launcher)
+REPOS=(/home/shanerunham/homelab)
 SECRET_RE='(?<![A-Za-z0-9_/.-])(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{30,}(?![A-Za-z0-9_/.-])'
 SECRET_NAME_RE='(^|/)(\.env|.*\.env|.*token.*|.*secret.*|.*credential.*|.*passwd.*|.*\.key|.*\.pem)$'
 

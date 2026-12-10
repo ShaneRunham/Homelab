@@ -13,24 +13,20 @@ SOURCES=(
   Pictures
   Videos
   Desktop
-  iso2dsd
-  sacd-ripper
   CLAUDE.md
   .config/fish
   .claude/projects/-home-shanerunham/memory
-  tv-launcher           # Vice Home on the LG + vice-tv (added 2026-11-12)
-  couch-tv              # its config.json (pairing key) and local edits; build/.venv/node_modules left out below
-  .local/bin            # ha-light, govee, phone-cam and friends
-  .config/systemd/user  # the user services (vice-tv, couch-tv-bridge, govee-bridge, pc-actions, homelab-bot...)
-  .config/sunshine      # Sunshine's apps.json (Play on PC games) and covers
+  .local/bin            # govee, phone-cam, jarvis and friends
+  .config/systemd/user  # the user services (homelab-bot, inspect-bot, git-autocommit...)
+  .config/sunshine      # Sunshine's apps.json and covers
   .var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP  # PSP saves, save states, cheats (synced with the tablet; added 2026-11-13)
   .ssh                  # webOS / LG TV keys (added 2026-11-12)
   .claude/settings.json .claude/CLAUDE.md .claude/skills  # Claude Code settings and skills, not the chat transcripts
 )
 # Things that can be rebuilt, left out of the copy.
-EXCLUDES=(--exclude=couch-tv/build/ --exclude=couch-tv/.venv/ --exclude=couch-tv/venv/ --exclude=node_modules/)
+EXCLUDES=(--exclude=node_modules/)
 
-# Report the result to the Uptime Kuma push monitor, which alerts on "down" or on no report for a day.
+# Optional push monitor (BACKUP_PUSH_URL in alerts.env; empty since Uptime Kuma was removed 2026-12-10).
 BACKUP_PUSH_URL=''
 [ -r "$ALERTS" ] && . "$ALERTS"
 push() {
@@ -49,35 +45,8 @@ rm -rf "$partial"
 link=()
 [ -d "$DEST/latest" ] && link=(--link-dest="$DEST/latest")
 
-# Stop Uptime Kuma during the copy so its database is consistent.
-restart_kuma=no
-start_kuma() { [ "$restart_kuma" = yes ] && docker start uptime-kuma >/dev/null; return 0; }
-trap start_kuma EXIT
-if [ -n "$(docker ps -q --filter name='^uptime-kuma$')" ]; then
-  docker stop uptime-kuma >/dev/null
-  restart_kuma=yes
-fi
-
 cd "$HOME_DIR"
 rsync -aHAXR --delete "${EXCLUDES[@]}" "${link[@]}" "${SOURCES[@]}" "$partial/"
-
-# Home Assistant keeps writing its database, so the rsync copy can be half-written. Replace it with a
-# consistent SQLite backup (mv swaps in a new file, so a hard link to the previous snapshot is untouched).
-ha_db=homelab/home-assistant/config/home-assistant_v2.db
-if [ -f "$ha_db" ]; then
-  python3 -I - "$ha_db" "$partial/$ha_db.tmp" <<'PY'
-import sqlite3, sys
-src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-dst = sqlite3.connect(sys.argv[2])
-src.backup(dst)
-dst.close(); src.close()
-PY
-  mv -f "$partial/$ha_db.tmp" "$partial/$ha_db"
-  rm -f "$partial/$ha_db-wal" "$partial/$ha_db-shm"
-fi
-
-start_kuma
-restart_kuma=no
 
 snapshot="$DEST/$(date +%F_%H%M%S)"
 mv "$partial" "$snapshot"

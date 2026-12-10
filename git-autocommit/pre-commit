@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pre-commit hook for ~/homelab and ~/tv-launcher (symlinked from each repo's .git/hooks/pre-commit).
+# pre-commit hook for ~/homelab (symlinked from .git/hooks/pre-commit).
 # Blocks a commit whose staged changes contain a secret, found by gitleaks.
 # False positive: add the fingerprint gitleaks prints to .gitleaksignore in the repo root.
 if ! command -v gitleaks >/dev/null; then

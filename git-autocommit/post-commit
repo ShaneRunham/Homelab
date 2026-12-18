@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Mirrors every commit to the local Forgejo (https://fedora.tailnet.ts.net:8448) in the background.
+# Never blocks or fails the commit: if Forgejo is down, the next commit's push catches up.
+git remote get-url forgejo >/dev/null 2>&1 && (git push -q forgejo --all >/dev/null 2>&1 &)
+# Off-site mirror on the Oracle Micro in London (18 Dec 2026; git-shell user gitmirror, ssh alias micro-git)
+git remote get-url micro >/dev/null 2>&1 && (git push -q micro --all >/dev/null 2>&1 &)
+# Cleaned public copies on GitHub (homelab, 2026-11-16): see tools/publish-public.py
+(~/homelab/tools/publish-public.py "$PWD" >>~/.local/share/public-mirrors.log 2>&1 &)
+exit 0

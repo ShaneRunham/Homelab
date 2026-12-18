@@ -1,0 +1,40 @@
+services:
+  forgejo:
+    # Self-hosted git web UI (added 2026-11-14): browse ~/homelab history from any device.
+    # Tailnet only, https://fedora.tailnet.ts.net:8448. Repos are pushed by each repo's post-commit hook.
+    image: codeberg.org/forgejo/forgejo:17-rootless   # major pinned; a v18 waits for a look
+    container_name: forgejo
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:3006:3000"
+    volumes:
+      - ./forgejo/data:/var/lib/gitea:Z
+      - ./forgejo/config:/etc/gitea:Z
+    environment:
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__server__ROOT_URL: https://fedora.tailnet.ts.net:8448/
+      FORGEJO__server__DISABLE_SSH: "true"
+      FORGEJO__server__OFFLINE_MODE: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+      FORGEJO__repository__DEFAULT_PRIVATE: private
+      FORGEJO__repository__ENABLE_PUSH_CREATE_USER: "true"
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__actions__ENABLED: "true"
+
+  forgejo-runner:
+    # Runs the checks in each repo's .forgejo/workflows on every push (added 2026-11-14).
+    # Has the Docker socket (root-equivalent): only shane's private repos can trigger it, registration is off.
+    image: code.forgejo.org/forgejo/runner:13   # major pinned
+    container_name: forgejo-runner
+    restart: unless-stopped
+    depends_on: [forgejo]
+    user: "1000:969"   # 969 = docker group, for the socket
+    command: forgejo-runner daemon --config /data/config.yml
+    working_dir: /data
+    volumes:
+      - ./forgejo-runner:/data:Z
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      DOCKER_HOST: unix:///var/run/docker.sock

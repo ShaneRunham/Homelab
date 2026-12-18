@@ -1,0 +1,6 @@
+[Unit]
+Description=Commit leftover changes in the homelab git repo
+
+[Service]
+Type=oneshot
+ExecStart=%h/homelab/git-autocommit/git-autocommit.sh

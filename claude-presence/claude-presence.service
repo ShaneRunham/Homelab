@@ -1,5 +1,0 @@
-[Unit]
-Description=Claude Code usage on the VS Code Discord card (vscord)
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/python3 -I %h/homelab/claude-presence/update.py

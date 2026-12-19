@@ -48,3 +48,4 @@ Changes and incidents while Claude Code was out of allowance (from Sat 19 Dec 20
 - 20 Dec 03:00: transient timer `dpgs-move-back` (dpgs-vps/move-back-3am.py, Shane asked) moves DPGS back to OVH if the last hour of readings is all <2.5 s and <10% steal; rolls back if it fails; DMs Shane either way.
 - Tue 22: set up the new Contabo Cloud VPS 4 (4 vCPU/8 GB, 1-month, bought 19 Dec if Shane went ahead); test steal at busy times before any cutover; decide cancel/keep that week (4 weeks notice in their terms; 14-day withdrawal).
 - Contabo bought 19 Dec 22:4x: Cloud VPS 4, IPv4 169.58.51.84, EU, Ubuntu 24.04. Not set up yet (no hardening).
+- 19 Dec 23:00: Contabo 169.58.51.84 secured (root key login with dpgs_vps_ed25519, passwords off, ufw 22 only). Idle CPU test 1.16 s. Still to do Tue: VNC off (panel failed), updates, non-root user, setup + load test.

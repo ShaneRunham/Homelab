@@ -39,3 +39,7 @@ Changes and incidents while Claude Code was out of allowance (from Sat 19 Dec 20
 - `inspect-bot/hqweb.py` and `hqv2.py` are left uncommitted ON PURPOSE: they are the server versions (no deep-link/Share Card change), so the 19:00 restart runs what was tested. Do not `git restore` before the launch.
 - Do not restart or update the PC. To go back: dpgs-vps/cutover-to-ovh.sh (read it first).
 - 17:32: status page still said Main/Canada (rollback script writes no `~/pc-standby` lock on Oracle). Added transient timer `dpgs-pc-lock` on the PC to refresh it. BEFORE moving back to OVH: `systemctl --user stop dpgs-pc-lock.timer` and `rm ~/pc-standby` on Oracle, or OVH refuses to start. A PC reboot removes the timer.
+
+## 2026-12-19 19:10 UTC — LAUNCH DONE (from the PC)
+- hq-golive stuck: site_ready() used the default Python User-Agent, Cloudflare answered 403. Claude stopped the job and ran its remaining steps by hand; launch post 000000000000000000 sent ~19:08, Shane got the live DM.
+- To tidy (Tue 22): move back to OVH or new VPS (stop dpgs-pc-lock.timer, rm ~/pc-standby on Oracle first); then `git restore inspect-bot/hqv2.py inspect-bot/hqweb.py` and decide on the deep-link/Share Card deploy; re-enable dpgs-pc-standby/pc-stats timers only once OVH (or new server) is main; check other dpgs.uk checks send a User-Agent.

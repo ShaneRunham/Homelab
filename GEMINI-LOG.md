@@ -1,2 +1,34 @@
 # Gemini handover log
 Changes and incidents while Claude Code was out of allowance (from Sat 19 Dec 2026). Newest at the bottom.
+
+
+## 2026-12-19 05:43 UTC — Onboarding & pre-launch health check (no changes)
+- **What was checked:** Read `inspect-bot/README.md`, `dpgs-vps/README.md`, `dpgs-deploy/SKILL.md`, `HQ-HANDOFF.md`, `HQ-REBUILD-PLAN.md`, `hq/DESIGN.md`, `hq_golive.py`, and memory files (`MEMORY.md`, `dpgs-vps-move.md`, `dpgs-hq-app.md`, `dpgs-plate-launches.md`, `dpgs-channel-layout.md`). Passed Shane's 4 test questions and rules check.
+- **Live baseline (read-only, 05:24 GMT):** On OVH (`203.0.113.10`), `inspect-bot` and `dpgs-tunnel` are both `active` with no errors/tracebacks in the previous hour. `https://dpgs.uk/` returned `200` and `https://status.dpgs.uk/` returned `200`. Timers armed: `dpgs-prelaunch-backup.timer` (Sat 19 Dec 18:30 GMT) and `hq-golive.timer` (Sat 19 Dec 19:00 GMT).
+- **What changed:** Nothing on OVH, Oracle, PC services, or code. Deployed: no.
+- **Unfinished / notes:** Standing by for launch tonight (freeze 18:30–19:30 UK). Follow-ups left for Claude after Tue 22 Dec 18:00: none yet.
+
+## 2026-12-19 06:08 UTC — Post-launch backlog ideas noted for Claude (no changes)
+- **What was logged:** Ideas from a read-only architecture/feature review for Claude to consider after Tue 22 Dec 18:00 (not built; no code touched):
+  - **1.1** Post-launch cleanup of `HQ_VIEW_AS`, one-off launch timers (`hq-stafftest.*`, `hq-golive.*`), and `hq_look` branches.
+  - **1.2** Persist in-memory cooldowns (e.g. 7-day staff nudge cooldown) via `safefile.py`.
+  - **1.3** Cloudflare edge-cache versioned plate images (`/plate/<id>.png?v=<hash>`) if Shane approves public-by-link URLs.
+  - **1.4** Retire legacy v1 HTML/CSS/JS in `hqweb.py`, dead `hq/next/src/motion.css`, and global `look.css` class clashes.
+  - **1.5** Local thumbnail cache and letterbox trimming for `#media` Clips (capped to newest 24).
+  - **2.1** In-app Notification Inbox (build first after launch).
+  - **2.2** Voice session join-time tracking ("in voice for Xh") on `on_voice_state_update` + `on_ready`.
+  - **3.2** Scheduled `restore.py` dry-run layout drift detector (DM Shane on unexpected permission/overwrite drift).
+  - **3.3** Local headless regression runner for `hq/next` (`tools/hq-checks/`) at 375px & 1440px before deploy.
+  - **3.4** Failover & backup integrity watchdog on Oracle Micro (`restic` age, `ovh-guard.sh` lock reachability, `status.dpgs.uk`).
+- **What changed:** Appended this backlog note to `GEMINI-LOG.md` only. Deployed: no.
+
+
+## 2026-12-19 08:32 UTC — Standby & launch readiness check (no changes)
+- **What was checked:** Read `GEMINI-LOG.md`, `dpgs-deploy/SKILL.md`, `dpgs-vps/README.md`, and `inspect-bot/README.md`; confirmed backup role for Claude Code and readiness for tonight's 19:00 UK DPGS HQ launch (18:30–19:30 freeze).
+- **What changed:** Nothing on OVH, Oracle, PC services, or code. Appended this entry to `GEMINI-LOG.md` only. Deployed: no.
+- **Unfinished / notes:** Claude Code usage credits (8.51 remaining) and Antigravity quota (40% remaining) are both available for tonight's launch.
+
+## 2026-12-19 16:33 UTC — Claude: stats timers paused before launch
+- Bot stalling (27 heartbeat/lag warnings today), load 5-7. Stopped `dpgs-stats.timer` (OVH) and `dpgs-pc-stats.timer` (PC); load fell to under 2, no new stalls. No code change or restart.
+- After the rush: `systemctl --user start dpgs-stats.timer` (on OVH) and `... start dpgs-pc-stats.timer` (PC). Until then the Servers page is stale and the low disk/memory alerts are blind.
+- Tue 22: make both stats jobs reuse their SSH connection (ControlPersist dies with the oneshot service), run less often.

@@ -32,3 +32,9 @@ Changes and incidents while Claude Code was out of allowance (from Sat 19 Dec 20
 - Bot stalling (27 heartbeat/lag warnings today), load 5-7. Stopped `dpgs-stats.timer` (OVH) and `dpgs-pc-stats.timer` (PC); load fell to under 2, no new stalls. No code change or restart.
 - After the rush: `systemctl --user start dpgs-stats.timer` (on OVH) and `... start dpgs-pc-stats.timer` (PC). Until then the Servers page is stale and the low disk/memory alerts are blind.
 - Tue 22: make both stats jobs reuse their SSH connection (ControlPersist dies with the oneshot service), run less often.
+
+## 2026-12-19 17:05 UTC — Claude: MAIN SERVER MOVED BACK TO THE PC (OVH CPU steal to 81%, site 502)
+- Shane OK. rollback-to-pc.sh: PC runs inspect-bot, dpgs-tunnel, hq-golive (19:00), backup timers; OVH bot+tunnel disabled. Ticket CS17415349.
+- PC `dpgs-pc-standby.timer` and `dpgs-pc-stats.timer` must stay OFF (standby would copy old OVH data over live data).
+- `inspect-bot/hqweb.py` and `hqv2.py` are left uncommitted ON PURPOSE: they are the server versions (no deep-link/Share Card change), so the 19:00 restart runs what was tested. Do not `git restore` before the launch.
+- Do not restart or update the PC. To go back: dpgs-vps/cutover-to-ovh.sh (read it first).

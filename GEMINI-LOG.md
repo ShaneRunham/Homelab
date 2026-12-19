@@ -38,3 +38,4 @@ Changes and incidents while Claude Code was out of allowance (from Sat 19 Dec 20
 - PC `dpgs-pc-standby.timer` and `dpgs-pc-stats.timer` must stay OFF (standby would copy old OVH data over live data).
 - `inspect-bot/hqweb.py` and `hqv2.py` are left uncommitted ON PURPOSE: they are the server versions (no deep-link/Share Card change), so the 19:00 restart runs what was tested. Do not `git restore` before the launch.
 - Do not restart or update the PC. To go back: dpgs-vps/cutover-to-ovh.sh (read it first).
+- 17:32: status page still said Main/Canada (rollback script writes no `~/pc-standby` lock on Oracle). Added transient timer `dpgs-pc-lock` on the PC to refresh it. BEFORE moving back to OVH: `systemctl --user stop dpgs-pc-lock.timer` and `rm ~/pc-standby` on Oracle, or OVH refuses to start. A PC reboot removes the timer.

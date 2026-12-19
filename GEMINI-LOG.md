@@ -46,3 +46,4 @@ Changes and incidents while Claude Code was out of allowance (from Sat 19 Dec 20
 - Note: the 03:20 nightly commit will commit the server versions of hqv2.py/hqweb.py. To get the deep-link/Share Card code back afterwards: `git checkout 90215c7 -- inspect-bot/hqv2.py inspect-bot/hqweb.py` (not `git restore`).
 - `dpgs-ovh-speed` transient timer (PC, 10 min) runs dpgs-vps/ovh-speed-watch.py: DMs Shane after 1 h of good OVH readings; log ~/.local/state/dpgs-ovh-speed.log. Gone after a PC reboot.
 - 20 Dec 03:00: transient timer `dpgs-move-back` (dpgs-vps/move-back-3am.py, Shane asked) moves DPGS back to OVH if the last hour of readings is all <2.5 s and <10% steal; rolls back if it fails; DMs Shane either way.
+- Tue 22: set up the new Contabo Cloud VPS 4 (4 vCPU/8 GB, 1-month, bought 19 Dec if Shane went ahead); test steal at busy times before any cutover; decide cancel/keep that week (4 weeks notice in their terms; 14-day withdrawal).

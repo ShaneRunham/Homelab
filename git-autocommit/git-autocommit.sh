@@ -33,6 +33,11 @@ for repo in "${REPOS[@]}"; do
   n=$(wc -l <<<"$changed")
   if out=$(git commit -q -m "Nightly auto-commit: $n file(s)" -m "$(head -20 <<<"$changed")" 2>&1); then
     echo "$repo: committed $n file(s)"
+    # Loud on code changes: the 20 Dec commit silently saved older login code and hid a regression.
+    py=$(grep -E '^inspect-bot/.*\.py$' <<<"$changed")
+    if [ -n "$py" ]; then
+      send "Nightly auto-commit saved overnight changes to DPGS bot code (not committed by hand). Check they are meant:"$'\n'"$(head -15 <<<"$py" | sed 's/^/- /')"
+    fi
   else  # usually the gitleaks pre-commit hook (git-autocommit/pre-commit) finding a secret
     git reset -q
     msg="Git nightly commit failed in $repo (the gitleaks hook may have found a secret):"$'\n'"$(tail -15 <<<"$out")"

@@ -1,0 +1,11 @@
+[Unit]
+Description=Reverse tunnel: OVH 127.0.0.1:5406 -> this PC's Apple Music remote (for the Twitch bot's !sr)
+After=network-online.target apple-music-remote.service
+
+[Service]
+ExecStart=/usr/bin/ssh -N -i %h/.ssh/dpgs_vps_ed25519 -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=2 -R 127.0.0.1:5406:127.0.0.1:5406 ubuntu@203.0.113.10
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

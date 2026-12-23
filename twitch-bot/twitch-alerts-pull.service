@@ -1,0 +1,10 @@
+[Unit]
+Description=Pull Twitch alerts from OVH for the OBS overlay
+
+[Service]
+ExecStart=/usr/bin/python3 %h/obs-dpgs/tools/alerts-pull.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

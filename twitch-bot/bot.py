@@ -144,7 +144,7 @@ async def eventsub_run():
 
 
 class Bot:
-    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "testalert", "addcom", "editcom", "delcom"}
+    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "sr", "skip", "testalert", "addcom", "editcom", "delcom"}
 
     def __init__(self):
         self.ws = None
@@ -152,11 +152,12 @@ class Bot:
         self.throttle = core.Throttle()
         self.cool = core.Cooldowns(5.0)
         self.help_cool = core.Cooldowns(30.0)
+        self.sr_cool = core.Cooldowns(30.0)
         for k, v in SEEDS.items():
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
         self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage, "rank": self.cmd_rank,
-                         "song": self.cmd_song, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
+                         "song": self.cmd_song, "sr": self.cmd_sr, "skip": self.cmd_skip, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
         if not self.throttle.allow():
@@ -226,6 +227,37 @@ class Bot:
             return await self.say("⚠️ Couldn't check that right now.")
         badge = f" • {d['badge']}" if d.get("badge") else ""
         await self.say(f"🏍️ {m.display}: Level {d['level']}{badge} • #{d['rank']} of {d['members']} • {d['into']:,}/{d['need']:,} XP to next level")
+
+    async def music(self, method: str, path: str, **kw):
+        """Call the PC's Apple Music remote through the reverse tunnel. None if the PC (or the tunnel) is off."""
+        try:
+            async with self.http.request(method, "http://127.0.0.1:5406" + path, timeout=aiohttp.ClientTimeout(total=10), **kw) as r:
+                return await r.json() if r.status == 200 else False
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            return None
+
+    async def cmd_sr(self, m, args):
+        q = " ".join(args).strip()[:80]
+        if not q:
+            return await self.say("🎶 Request a song from Shane's library: !sr <song or artist>")
+        if not self.sr_cool.ready(m.user):
+            return
+        found = await self.music("GET", "/api/search", params={"q": q})
+        if found is None:
+            return await self.say("🎶 Song requests are offline right now.")
+        if not found:
+            return await self.say(f"🎶 Couldn't find \"{q}\" in the library.")
+        song = found[0]
+        res = await self.music("POST", "/api/queue", json={"id": song["id"], "max": 10})
+        if not res:
+            return await self.say("🎶 Song requests are offline right now.")
+        if res.get("full"):
+            return await self.say("🎶 The queue is full, try again in a bit.")
+        await self.say(f"🎶 Queued: {song['name']} • {song['artist']}" + (f" ({res['ahead']} ahead)" if res["ahead"] else ""))
+
+    async def cmd_skip(self, m, args):
+        if self._mod_only(m) and await self.music("POST", "/api/cmd", json={"cmd": "next"}):
+            await self.say("⏭️ Skipped.")
 
     async def cmd_testalert(self, m, args):
         if not m.is_broadcaster:

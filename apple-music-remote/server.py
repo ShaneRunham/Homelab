@@ -62,6 +62,29 @@ async def play(req):
     return web.json_response(await evaluate(js))
 
 
+async def search(req):
+    """Library songs matching ?q= (used by the Twitch bot's !sr)."""
+    term = req.query.get("q", "").strip()[:100]
+    if not term:
+        raise web.HTTPBadRequest()
+    js = f"""(async()=>{{const r=await {MK}.api.music('/v1/me/library/search',{{term:{json.dumps(term)},types:'library-songs',limit:5}});
+const d=((r.data.results||{{}})['library-songs']||{{}}).data||[];
+return d.map(x=>({{id:x.id,name:x.attributes.name,artist:x.attributes.artistName}}))}})()"""
+    return web.json_response(await evaluate(js) or [])
+
+
+async def queue(req):
+    """Add a library song after what's playing (or start it if nothing is). Returns how many songs are ahead of it."""
+    body = await req.json()
+    id_, cap = body.get("id", ""), int(body.get("max", 10))
+    if not id_ or not all(c.isalnum() or c in ".-_" for c in id_):
+        raise web.HTTPBadRequest()
+    js = f"""(async()=>{{const m={MK};
+if(m.nowPlayingItem){{const q0=m.queue;if(q0.items.length-q0.position-2>={cap})return {{full:true}};await m.playLater({{song:'{id_}'}});const q=m.queue;return {{ahead:Math.max(0,q.items.length-q.position-2)}}}}
+await m.setQueue({{song:'{id_}'}});await m.play();return {{ahead:0}}}})()"""
+    return web.json_response(await evaluate(js))
+
+
 CMDS = {"play": "m.play()", "pause": "m.pause()", "next": "m.skipToNextItem()", "prev": "m.skipToPreviousItem()"}
 
 
@@ -85,6 +108,6 @@ async def index(_):
 
 app = web.Application()
 app.add_routes([web.get("/", index), web.get("/api/state", state), web.get("/api/library", library),
-                web.post("/api/play", play), web.post("/api/cmd", cmd)])
+                web.post("/api/play", play), web.get("/api/search", search), web.post("/api/queue", queue), web.post("/api/cmd", cmd)])
 if __name__ == "__main__":
     web.run_app(app, host="127.0.0.1", port=5406, print=None)

@@ -232,6 +232,7 @@ BUILTINS = {
     "addcom": ("add a command: !addcom <name> <text>", True),
     "editcom": ("change a command: !editcom <name> <text>", True),
     "delcom": ("remove a command: !delcom <name>", True),
+    "testalert": ("show a test alert on stream: !testalert follow|sub|raid|gift [name] (streamer only)", True),
 }
 HELP_MAX = 380      # one chat message (Twitch allows 500); leave room for the @name
 
@@ -263,3 +264,25 @@ def help_for(name: str, customs: dict | None = None) -> str:
     if customs and name in customs:
         return f"!{name}: {customs[name]}"
     return f"I don't know !{name}. Type !help for the list."
+
+
+# ---------------------------------------------------------------- step 4: stream alerts (EventSub)
+def alert_from_event(sub_type: str, e: dict) -> dict | None:
+    """EventSub notification -> {'type': follow|sub|raid|gift, 'name', 'extra'} for the overlay, or None to ignore it."""
+    if sub_type == "channel.follow":
+        return {"type": "follow", "name": e.get("user_name", ""), "extra": ""}
+    if sub_type == "channel.subscribe":
+        if e.get("is_gift"):
+            return None            # the gifter's own event covers it
+        return {"type": "sub", "name": e.get("user_name", ""), "extra": ""}
+    if sub_type == "channel.subscription.message":
+        m = e.get("cumulative_months")
+        return {"type": "sub", "name": e.get("user_name", ""), "extra": f"{m} months" if m and m > 1 else ""}
+    if sub_type == "channel.subscription.gift":
+        n = e.get("total", 1)
+        who = "Anonymous" if e.get("is_anonymous") else e.get("user_name", "")
+        return {"type": "gift", "name": who, "extra": f"{n} sub{'' if n == 1 else 's'}"}
+    if sub_type == "channel.raid":
+        v = e.get("viewers", 0)
+        return {"type": "raid", "name": e.get("from_broadcaster_user_name", ""), "extra": f"{v} viewer{'' if v == 1 else 's'}"}
+    return None

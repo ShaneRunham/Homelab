@@ -186,12 +186,23 @@ class HelpTests(unittest.TestCase):
         self.assertIn("don't know", core.help_for("nope"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SongStaleTest(unittest.TestCase):
     def test_stale_and_fresh(self):
         np = {"on": True, "title": "T", "artist": "A", "ts": 1_000_000}
         self.assertEqual(core.song_line(np, now_ms=1_010_000), "🎵 Now playing: T by A")
         self.assertEqual(core.song_line(np, now_ms=1_100_000), "🎵 Nothing is playing right now.")
+
+
+class AlertTests(unittest.TestCase):
+    def test_follow_sub_gift_raid(self):
+        self.assertEqual(core.alert_from_event("channel.follow", {"user_name": "A"}), {"type": "follow", "name": "A", "extra": ""})
+        self.assertIsNone(core.alert_from_event("channel.subscribe", {"user_name": "A", "is_gift": True}))
+        self.assertEqual(core.alert_from_event("channel.subscription.message", {"user_name": "A", "cumulative_months": 3})["extra"], "3 months")
+        self.assertEqual(core.alert_from_event("channel.subscription.gift", {"user_name": "A", "total": 5})["extra"], "5 subs")
+        self.assertEqual(core.alert_from_event("channel.subscription.gift", {"is_anonymous": True, "total": 1})["name"], "Anonymous")
+        self.assertEqual(core.alert_from_event("channel.raid", {"from_broadcaster_user_name": "R", "viewers": 1})["extra"], "1 viewer")
+        self.assertIsNone(core.alert_from_event("channel.unknown", {}))
+
+
+if __name__ == "__main__":
+    unittest.main()

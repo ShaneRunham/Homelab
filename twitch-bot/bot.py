@@ -19,6 +19,13 @@ import core
 HERE = Path(__file__).resolve().parent
 TOKENS = HERE / "tokens.json"
 MODE_FILE = HERE / "mode.txt"
+EVENTS = HERE / "events.jsonl"                                  # alerts for the overlay, pulled by the PC
+EVENTSUB = "wss://eventsub.wss.twitch.tv/ws"
+SUBS = [("channel.follow", "2", lambda b: {"broadcaster_user_id": b, "moderator_user_id": b}),
+        ("channel.subscribe", "1", lambda b: {"broadcaster_user_id": b}),
+        ("channel.subscription.message", "1", lambda b: {"broadcaster_user_id": b}),
+        ("channel.subscription.gift", "1", lambda b: {"broadcaster_user_id": b}),
+        ("channel.raid", "1", lambda b: {"to_broadcaster_user_id": b})]
 NP_FILE = Path(os.environ.get("NP_FILE", HERE / "np.js"))     # pushed from the PC
 COMMANDS = core.CommandStore(HERE / "commands.json", reserved=core.BUILTINS)
 SEEDS = {"discord": "💬 Join the DPGS Discord: https://discord.gg/Bk5pVtDrnp",
@@ -80,8 +87,64 @@ async def role_token(s: aiohttp.ClientSession, role: str) -> str:
     return await refresh(s, role) if t["expires_at"] - time.time() < 600 else t["access"]
 
 
+def push_alert(event_id: str, alert: dict) -> None:
+    """Append one alert to events.jsonl (kept to the last 100 lines)."""
+    lines = EVENTS.read_text().splitlines() if EVENTS.exists() else []
+    lines.append(json.dumps({"id": event_id, "ts": int(time.time() * 1000), **alert}, ensure_ascii=False))
+    tmp = EVENTS.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines[-100:]) + "\n")
+    tmp.replace(EVENTS)
+
+
+async def eventsub_session(s: aiohttp.ClientSession, seen: set):
+    cid, _ = auth.client()
+    token = await role_token(s, "broadcaster")
+    headers = {"Client-Id": cid, "Authorization": f"Bearer {token}"}
+    async with s.get("https://api.twitch.tv/helix/users", params={"login": CHANNEL}, headers=headers) as r:
+        bid = (await r.json())["data"][0]["id"]
+    async with s.ws_connect(EVENTSUB) as ws:
+        keepalive = 40
+        while True:
+            frame = await ws.receive(timeout=keepalive + 15)
+            if frame.type != aiohttp.WSMsgType.TEXT:
+                return
+            msg = json.loads(frame.data)
+            meta = msg["metadata"]
+            kind = meta["message_type"]
+            if kind == "session_welcome":
+                sid = msg["payload"]["session"]["id"]
+                keepalive = msg["payload"]["session"].get("keepalive_timeout_seconds") or 10
+                for typ, ver, cond in SUBS:
+                    async with s.post("https://api.twitch.tv/helix/eventsub/subscriptions", headers=headers, json={
+                            "type": typ, "version": ver, "condition": cond(bid), "transport": {"method": "websocket", "session_id": sid}}) as r:
+                        if r.status != 202:
+                            log.warning("eventsub subscribe %s failed: HTTP %s", typ, r.status)
+                log.info("eventsub connected")
+            elif kind == "session_reconnect":
+                return          # the caller reconnects and subscribes again
+            elif kind == "notification":
+                if meta["message_id"] in seen:
+                    continue
+                seen.add(meta["message_id"])
+                a = core.alert_from_event(meta["subscription_type"], msg["payload"]["event"])
+                if a and a["name"]:
+                    push_alert(meta["message_id"], a)
+                    log.info("alert: %s", a["type"])
+
+
+async def eventsub_run():
+    seen: set = set()
+    while True:
+        try:
+            async with aiohttp.ClientSession() as s:
+                await eventsub_session(s, seen)
+        except Exception as e:
+            log.error("eventsub ended: %s: %s", type(e).__name__, e)
+        await asyncio.sleep(10)
+
+
 class Bot:
-    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "addcom", "editcom", "delcom"}
+    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "testalert", "addcom", "editcom", "delcom"}
 
     def __init__(self):
         self.ws = None
@@ -93,7 +156,7 @@ class Bot:
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
         self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage, "rank": self.cmd_rank,
-                         "song": self.cmd_song, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
+                         "song": self.cmd_song, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
         if not self.throttle.allow():
@@ -163,6 +226,16 @@ class Bot:
             return await self.say("⚠️ Couldn't check that right now.")
         badge = f" • {d['badge']}" if d.get("badge") else ""
         await self.say(f"🏍️ {m.display}: Level {d['level']}{badge} • #{d['rank']} of {d['members']} • {d['into']:,}/{d['need']:,} XP to next level")
+
+    async def cmd_testalert(self, m, args):
+        if not m.is_broadcaster:
+            return
+        kind = (args[0] if args else "follow").lower()
+        if kind not in ("follow", "sub", "raid", "gift"):
+            return await self.say("Usage: !testalert follow|sub|raid|gift [name]")
+        extra = {"follow": "", "sub": "", "raid": "25 viewers", "gift": "5 subs"}[kind]
+        push_alert(f"test-{time.time()}", {"type": kind, "name": " ".join(args[1:]) or "TestViewer", "extra": extra})
+        await self.say("🔔 Test alert sent to the stream.")
 
     async def cmd_song(self, m, args):
         try:
@@ -247,4 +320,6 @@ class Bot:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    asyncio.run(Bot().run())
+    async def main():
+        await asyncio.gather(Bot().run(), eventsub_run())
+    asyncio.run(main())

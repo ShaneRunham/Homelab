@@ -81,7 +81,7 @@ async def role_token(s: aiohttp.ClientSession, role: str) -> str:
 
 
 class Bot:
-    AVAILABLE = {"help", "commands", "uptime", "followage", "song", "addcom", "editcom", "delcom"}
+    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "addcom", "editcom", "delcom"}
 
     def __init__(self):
         self.ws = None
@@ -92,7 +92,7 @@ class Bot:
         for k, v in SEEDS.items():
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
-        self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage,
+        self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage, "rank": self.cmd_rank,
                          "song": self.cmd_song, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
@@ -144,6 +144,25 @@ class Bot:
             return await self.say(f"💜 {m.display} isn't following yet.")
         since = datetime.fromisoformat(data[0]["followed_at"].replace("Z", "+00:00"))
         await self.say(f"💜 {m.display} has followed for {core.human_duration((datetime.now(timezone.utc) - since).total_seconds())}.")
+
+    async def cmd_rank(self, m, args):
+        if not self.cool.ready("rank:" + m.user):
+            return
+        try:
+            p = await asyncio.create_subprocess_exec(
+                "ssh", "-i", str(Path.home() / ".ssh/rank_ed25519"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
+                "ubuntu@169.58.51.84", m.user, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+            out, _ = await asyncio.wait_for(p.communicate(), 15)
+            d = json.loads(out)
+        except Exception as e:
+            log.warning("rank lookup failed: %s", type(e).__name__)
+            return await self.say("⚠️ Couldn't check that right now.")
+        if d.get("error") == "unlinked":
+            return await self.say("🏍️ Link your accounts first: type /stream link in the DPGS Discord (!discord).")
+        if "level" not in d:
+            return await self.say("⚠️ Couldn't check that right now.")
+        badge = f" • {d['badge']}" if d.get("badge") else ""
+        await self.say(f"🏍️ {m.display}: Level {d['level']}{badge} • #{d['rank']} of {d['members']} • {d['into']:,}/{d['need']:,} XP to next level")
 
     async def cmd_song(self, m, args):
         try:

@@ -78,5 +78,72 @@ class ModeTests(unittest.TestCase):
         self.assertFalse(core.may_reply(None, self.msg(["broadcaster"])))
 
 
+
+import json  # noqa: E402
+import tempfile  # noqa: E402
+
+
+class StoreTests(unittest.TestCase):
+    def store(self):
+        d = tempfile.mkdtemp()
+        return core.CommandStore(Path(d) / "commands.json", reserved={"uptime", "song"})
+
+    def test_add_edit_delete_roundtrip(self):
+        s = self.store()
+        self.assertEqual(s.add("discord", "Join: https://discord.gg/x"), "")
+        self.assertEqual(s.get("discord"), "Join: https://discord.gg/x")
+        self.assertEqual(json.loads(s.path.read_text())["discord"], "Join: https://discord.gg/x")
+        self.assertIn("already exists", s.add("discord", "again"))
+        self.assertEqual(s.edit("discord", "new"), "")
+        self.assertEqual(core.CommandStore(s.path).get("discord"), "new")
+        self.assertEqual(s.delete("discord"), "")
+        self.assertIn("doesn't exist", s.delete("discord"))
+        self.assertIn("doesn't exist", s.edit("discord", "x"))
+
+    def test_slash_and_dot_refused(self):
+        s = self.store()
+        for bad in ("/ban someone", ".timeout x 600", "  /mod x"):
+            self.assertIn("/ or .", s.add("evil", bad), bad)
+        self.assertIsNone(s.get("evil"))
+
+    def test_names_and_reserved(self):
+        s = self.store()
+        self.assertIn("built in", s.add("uptime", "x"))
+        for bad in ("", "has space", "UPPER", "x" * 21, "a-b"):
+            self.assertTrue(s.add(bad, "x"), bad)
+
+    def test_text_limits(self):
+        s = self.store()
+        self.assertTrue(s.add("a", ""))
+        self.assertTrue(s.add("a", "x" * 401))
+        self.assertTrue(s.add("a", "line1\nline2"))
+        self.assertEqual(s.add("a", "x" * 400), "")
+
+    def test_broken_file_is_empty_not_a_crash(self):
+        d = Path(tempfile.mkdtemp()) / "commands.json"
+        d.write_text("{not json")
+        self.assertEqual(core.CommandStore(d).data, {})
+
+
+class HelperTests(unittest.TestCase):
+    def test_cooldown(self):
+        c = core.Cooldowns(5)
+        self.assertEqual([c.ready("a", 0), c.ready("a", 4), c.ready("b", 4), c.ready("a", 5.1)], [True, False, True, True])
+
+    def test_human_duration(self):
+        self.assertEqual(core.human_duration(30), "under a minute")
+        self.assertEqual(core.human_duration(61), "1 minute")
+        self.assertEqual(core.human_duration(3 * 3600 + 5 * 60), "3 hours 5 minutes")
+        self.assertEqual(core.human_duration(2 * 86400 + 3600), "2 days 1 hour")
+        self.assertEqual(core.human_duration(-5), "under a minute")
+
+    def test_now_playing(self):
+        np = core.parse_np('window.NP={"on": true, "title": "Dirt", "artist": "Key Glock", "pos": 1};')
+        self.assertEqual(core.song_line(np), "Now playing: Dirt by Key Glock")
+        self.assertEqual(core.song_line(core.parse_np('window.NP={"on": false};')), "Nothing is playing right now.")
+        self.assertEqual(core.song_line(core.parse_np("garbage")), "Nothing is playing right now.")
+        self.assertEqual(core.song_line({"on": True, "title": "Solo"}), "Now playing: Solo")
+
+
 if __name__ == "__main__":
     unittest.main()

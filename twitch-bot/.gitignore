@@ -1,0 +1,5 @@
+.env
+*.token
+tokens.json
+__pycache__/
+commands.json.bak

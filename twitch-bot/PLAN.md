@@ -3,6 +3,8 @@
 Paper only: nothing here is built or running. Shane picks it up with "go". Channel: `shanerunhamofficial` (shown as TopDog69).
 
 ## Where it runs and why
+**Decided 23 Dec (Shane): runs on the PC.** A relay through OVH was considered and rejected (adds delay and a failure point; only worth it once multistreaming). Moving it to a server later is possible: it is one Python service.
+
 On the **PC**, as a user service (`dpgs-twitch-bot`). Everything it touches during a stream is on the PC anyway: OBS (websocket 4455),
 Brave/Apple Music (the remote on 127.0.0.1:5406), `~/obs-dpgs/nowplaying.js`. It only needs to be alive while Shane streams.
 Contabo keeps the DPGS bot and the live data; the PC pulls a read-only copy (below). Twitch EventSub over **websocket**, so no public URL or tunnel.

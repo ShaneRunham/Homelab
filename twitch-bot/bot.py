@@ -256,14 +256,14 @@ class Bot:
         if sr_mode() == "off":
             return await self.say("🎶 Song requests are closed right now.")
         if not q:
-            return await self.say("🎶 Request a song from Shane's library: !sr <song or artist>")
+            return await self.say("🎶 Request a song: !sr <song or artist>")
         if not self.sr_cool.ready(m.user):
             return
         found = await self.music("GET", "/api/search", params={"q": q})
         if found is None:
             return await self.say("🎶 Song requests are offline right now.")
         if not found:
-            return await self.say(f"🎶 Couldn't find \"{q}\" in the library.")
+            return await self.say(f"🎶 Couldn't find \"{q}\" on Apple Music.")
         song = next((x for x in found if 0 < x.get("ms", 0) <= SR_MAX_MS), None)
         if not song:
             return await self.say(f"🎶 That one's too long (songs can be up to {SR_MAX_MS // 60000} minutes).")

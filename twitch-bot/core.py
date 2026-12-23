@@ -227,7 +227,7 @@ BUILTINS = {
     "followage": ("how long you've followed the channel", False),
     "song": ("what's playing right now", False),
     "rank": ("your DPGS level and badge (link first with /stream link in the DPGS Discord)", False),
-    "sr": ("request a song from the streamer's library: !sr <song or artist>", False),
+    "sr": ("request a song: !sr <song or artist>", False),
     "skip": ("skip the current song", True),
     "srmode": ("song requests: !srmode approve|auto|off", True),
     "requests": ("list requests waiting for approval", True),

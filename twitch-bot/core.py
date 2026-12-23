@@ -213,3 +213,50 @@ def song_line(np: dict | None) -> str:
         return "Nothing is playing right now."
     artist = np.get("artist")
     return f"Now playing: {np['title']}" + (f" by {artist}" if artist else "")
+
+
+# ---------------------------------------------------------------- !help
+# name -> (one-line description, mod only). The single source for !help; bot.py registers handlers for the same names.
+BUILTINS = {
+    "help": ("lists the commands; !help <command> explains one", False),
+    "commands": ("same as !help", False),
+    "uptime": ("how long the stream has been live", False),
+    "followage": ("how long you've followed the channel", False),
+    "song": ("what's playing right now", False),
+    "rank": ("your DPGS level and badge (link first with /stream link in the DPGS Discord)", False),
+    "sr": ("request a song from the streamer's library: !sr <song or artist>", False),
+    "skip": ("skip the current song", True),
+    "addcom": ("add a command: !addcom <name> <text>", True),
+    "editcom": ("change a command: !editcom <name> <text>", True),
+    "delcom": ("remove a command: !delcom <name>", True),
+}
+HELP_MAX = 380      # one chat message (Twitch allows 500); leave room for the @name
+
+
+def help_line(available: set, customs, mods: bool = False, limit: int = HELP_MAX) -> str:
+    """The !help reply. `available` = built-in names that are switched on; customs = custom command names.
+    Viewers see public commands; `mods=True` lists the mod commands instead. Always one line, capped at `limit`."""
+    names = [n for n, (_, mod_only) in BUILTINS.items() if n in available and mod_only == mods and n != "commands"]
+    if not mods:
+        names = [n for n in names if n != "help"] + sorted(c for c in customs if c not in BUILTINS)
+    head = "Mod commands: " if mods else "Commands: "
+    tail = " | !help <command> for details" if not mods else ""
+    shown = []
+    for i, n in enumerate(names):
+        more = len(names) - i - 1
+        suffix = f" (+{more} more)" if more else ""
+        if len(head) + len(" ".join("!" + x for x in shown + [n])) + len(suffix) + len(tail) > limit:
+            return head + " ".join("!" + x for x in shown) + f" (+{len(names) - len(shown)} more)" + tail
+        shown.append(n)
+    return head + " ".join("!" + x for x in shown) + tail if shown else head.rstrip(": ") + ": none"
+
+
+def help_for(name: str, customs: dict | None = None) -> str:
+    """!help <command>: one line about a single command."""
+    name = name.lower().lstrip("!")
+    if name in BUILTINS:
+        desc, mod_only = BUILTINS[name]
+        return f"!{name}: {desc}" + (" (mods only)" if mod_only else "")
+    if customs and name in customs:
+        return f"!{name}: {customs[name]}"
+    return f"I don't know !{name}. Type !help for the list."

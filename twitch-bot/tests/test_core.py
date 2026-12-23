@@ -145,5 +145,46 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(core.song_line({"on": True, "title": "Solo"}), "Now playing: Solo")
 
 
+class HelpTests(unittest.TestCase):
+    ALL = set(core.BUILTINS)
+
+    def test_viewer_list_hides_mod_commands(self):
+        line = core.help_line(self.ALL, ["discord", "socials"])
+        for n in ("discord", "socials", "song", "rank", "uptime", "followage", "sr"):
+            self.assertIn("!" + n, line)
+        for n in ("addcom", "delcom", "editcom", "skip", "commands"):
+            self.assertNotIn("!" + n, line)
+        self.assertTrue(line.startswith("Commands: "))
+        self.assertNotIn("\n", line)
+
+    def test_mod_list(self):
+        line = core.help_line(self.ALL, ["discord"], mods=True)
+        self.assertTrue(line.startswith("Mod commands: "))
+        for n in ("addcom", "editcom", "delcom", "skip"):
+            self.assertIn("!" + n, line)
+        self.assertNotIn("!discord", line)
+
+    def test_only_available_commands_listed(self):
+        line = core.help_line({"help", "uptime"}, [])
+        self.assertIn("!uptime", line)
+        self.assertNotIn("!song", line)
+
+    def test_custom_names_cannot_shadow_builtins_in_list(self):
+        self.assertEqual(core.help_line({"uptime"}, ["uptime"]).count("!uptime"), 1)
+
+    def test_always_one_capped_line(self):
+        many = [f"cmd{i}" for i in range(300)]
+        line = core.help_line(self.ALL, many)
+        self.assertLessEqual(len(line), core.HELP_MAX + 40)
+        self.assertIn("more)", line)
+        self.assertNotIn("\n", line)
+
+    def test_help_for(self):
+        self.assertIn("mods only", core.help_for("!addcom"))
+        self.assertTrue(core.help_for("SR").startswith("!sr:"))
+        self.assertEqual(core.help_for("discord", {"discord": "Join us"}), "!discord: Join us")
+        self.assertIn("don't know", core.help_for("nope"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -248,10 +248,10 @@ def help_line(available: set, customs, mods: bool = False, limit: int = HELP_MAX
     for i, n in enumerate(names):
         more = len(names) - i - 1
         suffix = f" (+{more} more)" if more else ""
-        if len(head) + len("  ".join("!" + x for x in shown + [n])) + len(suffix) + len(tail) > limit:
-            return head + "  ".join("!" + x for x in shown) + f" (+{len(names) - len(shown)} more)" + tail
+        if len(head) + len(" • ".join("!" + x for x in shown + [n])) + len(suffix) + len(tail) > limit:
+            return head + " • ".join("!" + x for x in shown) + f" (+{len(names) - len(shown)} more)" + tail
         shown.append(n)
-    return head + "  ".join("!" + x for x in shown) + tail if shown else head.rstrip(": ") + ": none"
+    return head + " • ".join("!" + x for x in shown) + tail if shown else head.rstrip(": ") + ": none"
 
 
 def help_for(name: str, customs: dict | None = None) -> str:

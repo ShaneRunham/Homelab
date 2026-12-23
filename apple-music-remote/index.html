@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0c0e"><title>Music</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0f0c0e;color:#f6eedd;font:16px Inter,system-ui,sans-serif;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;background:#0f0c0eee;backdrop-filter:blur(16px);padding:12px 14px 8px;z-index:2}
+input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #fff2;background:#fff1;color:inherit;font:inherit}
+.tabs{display:flex;gap:8px;margin-top:10px}
+.tabs button{flex:1;padding:9px;border-radius:10px;border:0;background:#fff1;color:inherit;font:inherit}
+.tabs .on{background:#e9c46a;color:#1b1510;font-weight:600}
+.row{display:flex;gap:12px;align-items:center;padding:8px 14px}
+.row:active{background:#fff1}
+.row img{width:52px;height:52px;border-radius:8px;background:#fff1;flex:none;object-fit:cover}
+.row b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:#f6eedd99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.row div{min-width:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#1a1417f2;backdrop-filter:blur(20px);border-top:1px solid #e9c46a55}
+#bar .t{display:flex;gap:12px;align-items:center}
+#bar img{width:56px;height:56px;border-radius:8px;background:#fff1}
+#bar .n{flex:1;min-width:0}
+#bar .n b,#bar .n small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .n small{color:#f6eedd99}
+.ctl{display:flex;gap:6px}
+.ctl button{width:46px;height:46px;border-radius:50%;border:0;background:#fff1;color:#f6eedd;font-size:20px}
+.ctl #pp{background:#e9c46a;color:#1b1510}
+#seek{width:100%;margin:10px 0 0;accent-color:#e9c46a}
+#msg{padding:30px;text-align:center;color:#f6eedd99}
+</style></head><body>
+<header><input type="text" id="q" placeholder="Search your library" autocomplete="off">
+<div class="tabs"><button data-k="songs" class="on">Songs</button><button data-k="playlists">Playlists</button><button data-k="albums">Albums</button></div></header>
+<div id="list"></div><div id="msg"></div>
+<div id="bar"><div class="t"><img id="art" alt=""><div class="n"><b id="ti">Nothing playing</b><small id="ar"></small></div>
+<div class="ctl"><button id="pv">⏮</button><button id="pp">▶</button><button id="nx">⏭</button></div></div>
+<input type="range" id="seek" min="0" max="1" step="1" value="0"></div>
+<script>
+const $=s=>document.querySelector(s);let kind='songs',cache={},playing=false,busy=false;
+const art=(u,w)=>u?u.replace('{w}',w).replace('{h}',w):'';
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=(p,b)=>fetch(p,b&&{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw r;return r.json()});
+async function load(k){kind=k;$('#msg').textContent='Loading…';
+ if(!cache[k]){cache[k]=[];try{let o=0,more=true;while(more){const d=await api(`/api/library?type=${k}&offset=${o}`);cache[k].push(...d.items);o+=100;more=d.next;if(kind===k)draw()}}
+ catch(e){$('#msg').textContent='Apple Music is not ready. Open it and sign in on the PC, then reload.';cache[k]=null;return}}
+ $('#msg').textContent='';draw()}
+function draw(){const q=$('#q').value.toLowerCase(),c=cache[kind]||[];
+ $('#list').dataset.one={songs:'song',playlists:'playlist',albums:'album'}[kind];
+ $('#list').innerHTML=c.filter(x=>(x.name+x.artist+x.album).toLowerCase().includes(q)).slice(0,300).map(x=>
+ `<div class="row" data-id="${esc(x.id)}"><img loading="lazy" src="${esc(art(x.art,104))}" alt=""><div><b>${esc(x.name)}</b><small>${esc(x.artist)}</small></div></div>`).join('')}
+$('#list').onclick=e=>{const r=e.target.closest('.row');if(r)api('/api/play',{kind:$('#list').dataset.one,id:r.dataset.id}).then(tick).catch(()=>{})};
+$('#q').oninput=draw;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.k)});
+const cmd=(c,v)=>api('/api/cmd',{cmd:c,value:v}).then(tick).catch(()=>{});
+$('#pp').onclick=()=>cmd(playing?'pause':'play');$('#nx').onclick=()=>cmd('next');$('#pv').onclick=()=>cmd('prev');
+$('#seek').onchange=e=>cmd('seek',e.target.value);
+async function tick(){if(busy)return;busy=true;try{const s=await api('/api/state');playing=s.playing;
+ $('#ti').textContent=s.title||'Nothing playing';$('#ar').textContent=s.artist||'';$('#pp').textContent=playing?'⏸':'▶';
+ $('#art').src=art(s.art,112);if(document.activeElement!==$('#seek')){$('#seek').max=s.len||1;$('#seek').value=s.pos||0}}catch(e){}busy=false}
+setInterval(tick,2000);tick();load('songs');
+</script></body></html>

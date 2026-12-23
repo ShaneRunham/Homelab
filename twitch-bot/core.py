@@ -233,6 +233,7 @@ BUILTINS = {
     "editcom": ("change a command: !editcom <name> <text>", True),
     "delcom": ("remove a command: !delcom <name>", True),
     "shoutout": ("plug another streamer with a link: !shoutout <name>", True),
+    "purge": ("clear all of chat, or one person's messages: !purge [name] (mods)", True),
     "roll": ("roll a die: !roll, !roll 20 (any size up to 1000)", False),
     "8ball": ("ask the magic 8-ball: !8ball <question>", False),
     "game": ("what the streamer is playing", False),

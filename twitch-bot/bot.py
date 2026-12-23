@@ -145,7 +145,7 @@ async def eventsub_run():
 
 
 class Bot:
-    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "sr", "skip", "shoutout", "roll", "8ball", "game", "testalert", "addcom", "editcom", "delcom"}
+    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "sr", "skip", "shoutout", "purge", "roll", "8ball", "game", "testalert", "addcom", "editcom", "delcom"}
 
     def __init__(self):
         self.ws = None
@@ -158,7 +158,7 @@ class Bot:
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
         self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage, "rank": self.cmd_rank,
-                         "song": self.cmd_song, "sr": self.cmd_sr, "shoutout": self.cmd_shoutout, "roll": self.cmd_roll, "8ball": self.cmd_8ball, "game": self.cmd_game, "skip": self.cmd_skip, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
+                         "song": self.cmd_song, "sr": self.cmd_sr, "shoutout": self.cmd_shoutout, "purge": self.cmd_purge, "roll": self.cmd_roll, "8ball": self.cmd_8ball, "game": self.cmd_game, "skip": self.cmd_skip, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
         if not self.throttle.allow():
@@ -286,6 +286,30 @@ class Bot:
             return await self.say(f"⚠️ Couldn't find {login} on Twitch.")
         name, game = info
         await self.say(f"📣 Go check out {name}!" + (f" They were last playing {game}." if game else "") + f" https://twitch.tv/{login}")
+
+    async def cmd_purge(self, m, args):
+        """!purge clears chat; !purge <name> removes that person's messages (a 1-second timeout). Uses the broadcaster token."""
+        if not self._mod_only(m):
+            return
+        rid = m.tags.get("room-id")
+        cid, _ = auth.client()
+        tok = await role_token(self.http, "broadcaster")
+        H = {"Client-Id": cid, "Authorization": f"Bearer {tok}"}
+        q = {"broadcaster_id": rid, "moderator_id": rid}
+        if not args:
+            async with self.http.delete("https://api.twitch.tv/helix/moderation/chat", params=q, headers=H) as r:
+                ok = r.status == 204
+            return await self.say("🧹 Chat cleared." if ok else "⚠️ Couldn't clear chat.")
+        login = args[0].lower().lstrip("@")
+        if not core.LOGIN_RE.match(login):
+            return await self.say("Usage: !purge or !purge <name>")
+        u = await self.helix("users", login=login)
+        if not u or u[0]["id"] == rid:
+            return await self.say(f"⚠️ Can't purge {login}.")
+        async with self.http.post("https://api.twitch.tv/helix/moderation/bans", params=q, headers=H,
+                                  json={"data": {"user_id": u[0]["id"], "duration": 1, "reason": "purge"}}) as r:
+            ok = r.status == 200
+        await self.say(f"🧹 Cleared {u[0]['display_name']}'s messages." if ok else f"⚠️ Couldn't purge {login} (mods can't be purged).")
 
     async def cmd_roll(self, m, args):
         sides = core.parse_roll(args)

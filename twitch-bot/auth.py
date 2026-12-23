@@ -24,7 +24,7 @@ TOKENS = HERE / "tokens.json"
 REDIRECT = "http://localhost:3000/"   # Twitch stores it with the trailing slash; must match exactly
 ROLES = {
     "bot": ("chat:read chat:edit", "dpgs_bot"),
-    "broadcaster": ("moderator:read:followers channel:read:subscriptions channel:moderate moderator:manage:automod_settings moderator:manage:blocked_terms moderator:manage:chat_settings", "shanerunhamofficial"),
+    "broadcaster": ("moderator:read:followers channel:read:subscriptions channel:moderate moderator:manage:automod_settings moderator:manage:blocked_terms moderator:manage:chat_settings moderator:manage:chat_messages moderator:manage:banned_users", "shanerunhamofficial"),
 }
 
 

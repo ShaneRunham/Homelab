@@ -1,0 +1,15 @@
+[Unit]
+Description=DPGS Twitch bot
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/twitch-bot
+Environment=TWITCH_ENV=%h/twitch-bot/.env
+Environment=NP_FILE=%h/twitch-bot/np.js
+ExecStart=%h/twitch-bot/venv/bin/python bot.py
+Restart=always
+RestartSec=10
+MemoryMax=300M
+
+[Install]
+WantedBy=default.target

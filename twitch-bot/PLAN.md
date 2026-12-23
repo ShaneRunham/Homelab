@@ -56,3 +56,11 @@ Rough effort: steps 1-3 about half a day, 4-5 about another half, 6-7 an hour or
 
 ## Needs from Shane to start
 The bot account name, the redirect-URL change, and the two authorisation clicks (steps 1-4 above). Everything else is mine.
+
+
+## Update 23 Dec (Shane's final decision): runs on OVH, not the PC
+- Bot runs on OVH (`~/twitch-bot`, user service `twitch-bot`, venv, `.env` with only the Twitch client id/secret, `tokens.json` 600). Works with the PC off.
+- OVH owns `tokens.json` (refresh tokens rotate); the PC copy was deleted. Re-run `auth.py` on the PC only to re-authorise, then ship the new file.
+- Deploy: `./deploy.sh` (code only). Mode: `ssh ... 'echo on > ~/twitch-bot/mode.txt'` (off|shane|on, read per message). Commands data: `commands.json` on OVH.
+- PC pushes `~/obs-dpgs/nowplaying.js` every 5 s (`np-push.sh`, user service `twitch-np-push`); `!song` says nothing's playing if it's older than 30 s.
+- Built (step 2): !help/!commands, !uptime, !song, !addcom/!editcom/!delcom, seeded !discord and !socials. Live in shane mode.

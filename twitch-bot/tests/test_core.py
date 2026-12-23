@@ -188,3 +188,10 @@ class HelpTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SongStaleTest(unittest.TestCase):
+    def test_stale_and_fresh(self):
+        np = {"on": True, "title": "T", "artist": "A", "ts": 1_000_000}
+        self.assertEqual(core.song_line(np, now_ms=1_010_000), "Now playing: T by A")
+        self.assertEqual(core.song_line(np, now_ms=1_100_000), "Nothing is playing right now.")

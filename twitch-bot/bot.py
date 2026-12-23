@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import time
+from datetime import datetime, timezone
 import urllib.parse
 from pathlib import Path
 
@@ -18,6 +19,10 @@ import core
 HERE = Path(__file__).resolve().parent
 TOKENS = HERE / "tokens.json"
 MODE_FILE = HERE / "mode.txt"
+NP_FILE = Path(os.environ.get("NP_FILE", HERE / "np.js"))     # pushed from the PC
+COMMANDS = core.CommandStore(HERE / "commands.json", reserved=core.BUILTINS)
+SEEDS = {"discord": "Join the DPGS Discord: https://discord.gg/Bk5pVtDrnp",
+         "socials": "Shane's links: https://guns.lol/topdog69"}
 CHANNEL = os.environ.get("TWITCH_CHANNEL", "shanerunhamofficial").lower()
 IRC = "wss://irc-ws.chat.twitch.tv:443"
 log = logging.getLogger("twitchbot")
@@ -59,11 +64,31 @@ async def access(s: aiohttp.ClientSession) -> tuple[str, str]:
     return t["login"], t["access"]
 
 
+async def app_token(s: aiohttp.ClientSession, cache={}) -> str:
+    if cache.get("exp", 0) < time.time() + 60:
+        cid, secret = auth.client()
+        async with s.post("https://id.twitch.tv/oauth2/token", data={"client_id": cid, "client_secret": secret, "grant_type": "client_credentials"}) as r:
+            if r.status != 200:
+                raise RuntimeError(f"app token failed: HTTP {r.status}")
+            t = await r.json()
+        cache.update(tok=t["access_token"], exp=time.time() + t["expires_in"])
+    return cache["tok"]
+
+
 class Bot:
+    AVAILABLE = {"help", "commands", "uptime", "song", "addcom", "editcom", "delcom"}
+
     def __init__(self):
         self.ws = None
+        self.http = None
         self.throttle = core.Throttle()
-        self.commands = {"ping": self.cmd_ping}
+        self.cool = core.Cooldowns(5.0)
+        self.help_cool = core.Cooldowns(30.0)
+        for k, v in SEEDS.items():
+            if COMMANDS.get(k) is None:
+                COMMANDS.add(k, v)
+        self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime,
+                         "song": self.cmd_song, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
         if not self.throttle.allow():
@@ -74,17 +99,75 @@ class Bot:
     async def cmd_ping(self, m: core.Msg, args: list[str]):
         await self.say(f"@{m.display} pong")
 
+    async def cmd_help(self, m, args):
+        if not self.help_cool.ready("help"):
+            return
+        if args and args[0].lower().lstrip("!") == "mods":
+            if m.is_mod or m.is_broadcaster:
+                await self.say(core.help_line(self.AVAILABLE, COMMANDS.data, mods=True))
+        elif args:
+            await self.say(core.help_for(args[0], COMMANDS.data))
+        else:
+            await self.say(core.help_line(self.AVAILABLE, COMMANDS.data))
+
+    async def cmd_uptime(self, m, args):
+        cid, _ = auth.client()
+        tok = await app_token(self.http)
+        async with self.http.get("https://api.twitch.tv/helix/streams", params={"user_login": CHANNEL},
+                                 headers={"Client-Id": cid, "Authorization": f"Bearer {tok}"}) as r:
+            data = (await r.json()).get("data", []) if r.status == 200 else None
+        if data is None:
+            return await self.say("Couldn't check that right now.")
+        if not data:
+            return await self.say("The stream isn't live right now.")
+        start = datetime.fromisoformat(data[0]["started_at"].replace("Z", "+00:00"))
+        await self.say(f"Live for {core.human_duration((datetime.now(timezone.utc) - start).total_seconds())}.")
+
+    async def cmd_song(self, m, args):
+        try:
+            np = core.parse_np(NP_FILE.read_text())
+        except OSError:
+            np = None
+        await self.say(core.song_line(np))
+
+    def _mod_only(self, m) -> bool:
+        return m.is_mod or m.is_broadcaster
+
+    async def cmd_addcom(self, m, args):
+        if self._mod_only(m) and args:
+            err = COMMANDS.add(args[0].lower().lstrip("!"), " ".join(args[1:]))
+            await self.say(f"@{m.display} " + (err or f"added !{args[0].lower().lstrip('!')}"))
+
+    async def cmd_editcom(self, m, args):
+        if self._mod_only(m) and args:
+            err = COMMANDS.edit(args[0].lower().lstrip("!"), " ".join(args[1:]))
+            await self.say(f"@{m.display} " + (err or f"updated !{args[0].lower().lstrip('!')}"))
+
+    async def cmd_delcom(self, m, args):
+        if self._mod_only(m) and args:
+            err = COMMANDS.delete(args[0].lower().lstrip("!"))
+            await self.say(f"@{m.display} " + (err or f"removed !{args[0].lower().lstrip('!')}"))
+
     async def on_message(self, m: core.Msg):
         parsed = core.parse_command(m.text)
-        if not parsed or parsed[0] not in self.commands:
+        if not parsed:
+            return
+        name, args = parsed
+        handler = self.commands.get(name)
+        custom = None if handler else COMMANDS.get(name)
+        if not handler and custom is None:
             return
         if not core.may_reply(mode(), m):
-            log.info("ignored !%s from %s (mode %s)", parsed[0], m.user, mode())
+            log.info("ignored !%s from %s (mode %s)", name, m.user, mode())
             return
-        await self.commands[parsed[0]](m, parsed[1])
+        if handler:
+            await handler(m, args)
+        elif self.cool.ready(name):
+            await self.say(custom)
 
     async def session(self):
         async with aiohttp.ClientSession() as s:
+            self.http = s
             login, token = await access(s)
             async with s.ws_connect(IRC, heartbeat=None) as ws:
                 self.ws = ws

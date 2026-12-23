@@ -208,8 +208,11 @@ def parse_np(js: str) -> dict | None:
         return None
 
 
-def song_line(np: dict | None) -> str:
-    if not np or not np.get("on") or not np.get("title"):
+def song_line(np: dict | None, now_ms: float | None = None, max_age: float = 30.0) -> str:
+    """np['ts'] is ms since the epoch; data older than max_age seconds means the PC stopped pushing (off/asleep)."""
+    now_ms = time.time() * 1000 if now_ms is None else now_ms
+    stale = np is not None and np.get("ts") is not None and (now_ms - np["ts"]) / 1000 > max_age
+    if not np or not np.get("on") or not np.get("title") or stale:
         return "Nothing is playing right now."
     artist = np.get("artist")
     return f"Now playing: {np['title']}" + (f" by {artist}" if artist else "")

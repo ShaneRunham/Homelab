@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import random
+from collections import deque
 import time
 from datetime import datetime, timezone
 import urllib.parse
@@ -150,6 +151,7 @@ class Bot:
     def __init__(self):
         self.ws = None
         self.http = None
+        self.recent = deque(maxlen=200)     # (message id, login) of the last 200 chat messages, memory only
         self.throttle = core.Throttle()
         self.cool = core.Cooldowns(5.0)
         self.help_cool = core.Cooldowns(30.0)
@@ -297,9 +299,17 @@ class Bot:
         H = {"Client-Id": cid, "Authorization": f"Bearer {tok}"}
         q = {"broadcaster_id": rid, "moderator_id": rid}
         if not args:
+            mine = {m.tags.get("id")}      # keep the !purge message itself
+            n = 0
+            for mid, user in list(self.recent):
+                if mid in mine:
+                    continue
+                async with self.http.delete("https://api.twitch.tv/helix/moderation/chat", params={**q, "message_id": mid}, headers=H) as r:
+                    n += r.status == 204      # mods' and the streamer's own messages can't be deleted
+            self.recent.clear()
             async with self.http.delete("https://api.twitch.tv/helix/moderation/chat", params=q, headers=H) as r:
                 ok = r.status == 204
-            return await self.say("🧹 Chat cleared." if ok else "⚠️ Couldn't clear chat.")
+            return await self.say(f"🧹 Chat cleared ({n} messages deleted)." if ok else "⚠️ Couldn't clear chat.")
         login = args[0].lower().lstrip("@")
         if not core.LOGIN_RE.match(login):
             return await self.say("Usage: !purge or !purge <name>")
@@ -364,6 +374,8 @@ class Bot:
             await self.say("✅ " + (err or f"removed !{args[0].lower().lstrip('!')}"))
 
     async def on_message(self, m: core.Msg):
+        if m.tags.get("id"):
+            self.recent.append((m.tags["id"], m.user))
         parsed = core.parse_command(m.text)
         if not parsed:
             if m.tags.get("first-msg") == "1" and core.may_reply(mode(), m):

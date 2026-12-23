@@ -1,24 +1,93 @@
 #!/usr/bin/env python3
-"""desk click X Y [right|middle] [double] | move X Y | type TEXT | key ctrl+l | scroll N | shot [PATH] | status | off | on"""
+"""desk click X Y [right|middle] [double] | move X Y | type TEXT | key ctrl+l | scroll N | shot [PATH] | status | off | on
+desk ui [APP] [TEXT]     list clickable things on screen (centre x y, role, name) from the accessibility tree
+desk press NAME [APP]    click the first visible element whose name contains NAME"""
 import json, os, socket, subprocess, sys
 from pathlib import Path
+
 SOCK = os.path.join(os.environ["XDG_RUNTIME_DIR"], "desk.sock")
 OFF = Path.home() / ".config/desk-control/off"
+ROLES = {"button", "push button", "toggle button", "menu item", "check menu item", "radio menu item", "check box", "radio button",
+         "link", "page tab", "list item", "combo box", "entry", "text", "menu", "tool bar button", "canvas", "table cell", "tree item"}
+
+
+def send(req):
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(SOCK)
+    s.sendall((json.dumps(req) + "\n").encode())
+    return s.makefile().readline().strip()
+
+
+def ui_items(app=None, text=None):
+    import gi
+    gi.require_version("Atspi", "2.0")
+    from gi.repository import Atspi
+    found = []
+
+    def walk(n, depth):
+        try:
+            role, name = n.get_role_name(), n.get_name() or ""
+            comp = n.get_component_iface()
+            if name and role in ROLES and comp and n.get_state_set().contains(Atspi.StateType.SHOWING):
+                e = comp.get_extents(Atspi.CoordType.SCREEN)
+                if e.width > 0 and e.height > 0 and (not text or text.lower() in name.lower()):
+                    found.append((name.replace("\n", " ")[:60], role, e.x + e.width // 2, e.y + e.height // 2))
+            if depth < 12:
+                for i in range(n.get_child_count()):
+                    walk(n.get_child_at_index(i), depth + 1)
+        except Exception:
+            pass
+    d = Atspi.get_desktop(0)
+    for i in range(d.get_child_count()):
+        ap = d.get_child_at_index(i)
+        if not app or app.lower() in (ap.get_name() or "").lower():
+            walk(ap, 0)
+    seen, res = set(), []
+    for it in found:
+        if (it[0], it[2], it[3]) not in seen:
+            seen.add((it[0], it[2], it[3]))
+            res.append(it)
+    return res
+
+
 a = sys.argv[1:]
-if not a: sys.exit(__doc__)
-if a[0] == "off": OFF.touch(); sys.exit("desk control OFF")
-if a[0] == "on": OFF.unlink(missing_ok=True); sys.exit("desk control ON")
+if not a:
+    sys.exit(__doc__)
+if a[0] == "off":
+    OFF.touch()
+    sys.exit("desk control OFF")
+if a[0] == "on":
+    OFF.unlink(missing_ok=True)
+    sys.exit("desk control ON")
 if a[0] == "shot":
     p = a[1] if len(a) > 1 else "/tmp/desk-shot.png"
-    subprocess.run(["spectacle", "-b", "-n", "-f", "-o", p], capture_output=True); print(p); sys.exit()
+    subprocess.run(["spectacle", "-b", "-n", "-f", "-o", p], capture_output=True)
+    print(p)
+    sys.exit()
+if a[0] == "ui":
+    for name, role, x, y in ui_items(a[1] if len(a) > 1 else None, a[2] if len(a) > 2 else None):
+        print(f"{x:5d} {y:5d}  {role:12s} {name}")
+    sys.exit()
+if a[0] == "press":
+    items = ui_items(a[2] if len(a) > 2 else None, a[1])
+    if not items:
+        sys.exit(f"nothing named {a[1]!r} on screen (Electron/Chromium apps expose nothing until restarted with accessibility on)")
+    name, role, x, y = items[0]
+    print(f"{role} {name!r} at {x},{y}:", send({"cmd": "click", "x": x, "y": y}))
+    sys.exit()
 req = {"cmd": a[0]}
 if a[0] in ("click", "move"):
     req.update(x=float(a[1]), y=float(a[2]))
-    if "right" in a: req["button"] = "right"
-    if "middle" in a: req["button"] = "middle"
-    if "double" in a: req["count"] = 2
-elif a[0] == "type": req["text"] = " ".join(a[1:])
-elif a[0] == "key": req["combo"] = a[1]
-elif a[0] == "scroll": req["steps"] = int(a[1])
-s = socket.socket(socket.AF_UNIX); s.connect(SOCK); s.sendall((json.dumps(req) + "\n").encode())
-print(s.makefile().readline().strip())
+    if "right" in a:
+        req["button"] = "right"
+    if "middle" in a:
+        req["button"] = "middle"
+    if "double" in a:
+        req["count"] = 2
+elif a[0] == "type":
+    req["text"] = " ".join(a[1:])
+elif a[0] == "key":
+    req["combo"] = a[1]
+elif a[0] == "scroll":
+    req["steps"] = int(a[1])
+print(send(req))

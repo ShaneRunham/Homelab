@@ -75,8 +75,13 @@ async def app_token(s: aiohttp.ClientSession, cache={}) -> str:
     return cache["tok"]
 
 
+async def role_token(s: aiohttp.ClientSession, role: str) -> str:
+    t = load_tokens()[role]
+    return await refresh(s, role) if t["expires_at"] - time.time() < 600 else t["access"]
+
+
 class Bot:
-    AVAILABLE = {"help", "commands", "uptime", "song", "addcom", "editcom", "delcom"}
+    AVAILABLE = {"help", "commands", "uptime", "followage", "song", "addcom", "editcom", "delcom"}
 
     def __init__(self):
         self.ws = None
@@ -87,7 +92,7 @@ class Bot:
         for k, v in SEEDS.items():
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
-        self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime,
+        self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage,
                          "song": self.cmd_song, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
@@ -123,6 +128,22 @@ class Bot:
             return await self.say("⏱️ The stream isn't live right now.")
         start = datetime.fromisoformat(data[0]["started_at"].replace("Z", "+00:00"))
         await self.say(f"⏱️ Live for {core.human_duration((datetime.now(timezone.utc) - start).total_seconds())}.")
+
+    async def cmd_followage(self, m, args):
+        uid, rid = m.tags.get("user-id"), m.tags.get("room-id")
+        if m.is_broadcaster:
+            return await self.say("💜 You're the streamer!")
+        cid, _ = auth.client()
+        tok = await role_token(self.http, "broadcaster")
+        async with self.http.get("https://api.twitch.tv/helix/channels/followers", params={"broadcaster_id": rid, "user_id": uid},
+                                 headers={"Client-Id": cid, "Authorization": f"Bearer {tok}"}) as r:
+            data = (await r.json()).get("data", []) if r.status == 200 else None
+        if data is None:
+            return await self.say("⚠️ Couldn't check that right now.")
+        if not data:
+            return await self.say(f"💜 {m.display} isn't following yet.")
+        since = datetime.fromisoformat(data[0]["followed_at"].replace("Z", "+00:00"))
+        await self.say(f"💜 {m.display} has followed for {core.human_duration((datetime.now(timezone.utc) - since).total_seconds())}.")
 
     async def cmd_song(self, m, args):
         try:

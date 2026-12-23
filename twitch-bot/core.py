@@ -213,9 +213,9 @@ def song_line(np: dict | None, now_ms: float | None = None, max_age: float = 30.
     now_ms = time.time() * 1000 if now_ms is None else now_ms
     stale = np is not None and np.get("ts") is not None and (now_ms - np["ts"]) / 1000 > max_age
     if not np or not np.get("on") or not np.get("title") or stale:
-        return "Nothing is playing right now."
+        return "🎵 Nothing is playing right now."
     artist = np.get("artist")
-    return f"Now playing: {np['title']}" + (f" by {artist}" if artist else "")
+    return f"🎵 Now playing: {np['title']}" + (f" by {artist}" if artist else "")
 
 
 # ---------------------------------------------------------------- !help
@@ -242,16 +242,16 @@ def help_line(available: set, customs, mods: bool = False, limit: int = HELP_MAX
     names = [n for n, (_, mod_only) in BUILTINS.items() if n in available and mod_only == mods and n != "commands"]
     if not mods:
         names = [n for n in names if n != "help"] + sorted(c for c in customs if c not in BUILTINS)
-    head = "Mod commands: " if mods else "Commands: "
-    tail = " | !help <command> for details" if not mods else ""
+    head = "🛡️ Mod commands: " if mods else "📋 Commands: "
+    tail = " • !help <command> for details" if not mods else ""
     shown = []
     for i, n in enumerate(names):
         more = len(names) - i - 1
         suffix = f" (+{more} more)" if more else ""
-        if len(head) + len(" ".join("!" + x for x in shown + [n])) + len(suffix) + len(tail) > limit:
-            return head + " ".join("!" + x for x in shown) + f" (+{len(names) - len(shown)} more)" + tail
+        if len(head) + len("  ".join("!" + x for x in shown + [n])) + len(suffix) + len(tail) > limit:
+            return head + "  ".join("!" + x for x in shown) + f" (+{len(names) - len(shown)} more)" + tail
         shown.append(n)
-    return head + " ".join("!" + x for x in shown) + tail if shown else head.rstrip(": ") + ": none"
+    return head + "  ".join("!" + x for x in shown) + tail if shown else head.rstrip(": ") + ": none"
 
 
 def help_for(name: str, customs: dict | None = None) -> str:

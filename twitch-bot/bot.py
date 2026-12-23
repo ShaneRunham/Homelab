@@ -21,8 +21,8 @@ TOKENS = HERE / "tokens.json"
 MODE_FILE = HERE / "mode.txt"
 NP_FILE = Path(os.environ.get("NP_FILE", HERE / "np.js"))     # pushed from the PC
 COMMANDS = core.CommandStore(HERE / "commands.json", reserved=core.BUILTINS)
-SEEDS = {"discord": "Join the DPGS Discord: https://discord.gg/Bk5pVtDrnp",
-         "socials": "Shane's links: https://guns.lol/topdog69"}
+SEEDS = {"discord": "💬 Join the DPGS Discord: https://discord.gg/Bk5pVtDrnp",
+         "socials": "🔗 Shane's links: https://guns.lol/topdog69"}
 CHANNEL = os.environ.get("TWITCH_CHANNEL", "shanerunhamofficial").lower()
 IRC = "wss://irc-ws.chat.twitch.tv:443"
 log = logging.getLogger("twitchbot")
@@ -94,10 +94,11 @@ class Bot:
         if not self.throttle.allow():
             log.warning("throttled, dropped a reply")
             return
-        await self.ws.send_str(f"PRIVMSG #{CHANNEL} :{text[:450]}")
+        rid = getattr(self, "reply_to", None)   # threads the reply under the viewer's message
+        await self.ws.send_str((f"@reply-parent-msg-id={rid} " if rid else "") + f"PRIVMSG #{CHANNEL} :{text[:450]}")
 
     async def cmd_ping(self, m: core.Msg, args: list[str]):
-        await self.say(f"@{m.display} pong")
+        await self.say("🏓 pong")
 
     async def cmd_help(self, m, args):
         if not self.help_cool.ready("help"):
@@ -117,11 +118,11 @@ class Bot:
                                  headers={"Client-Id": cid, "Authorization": f"Bearer {tok}"}) as r:
             data = (await r.json()).get("data", []) if r.status == 200 else None
         if data is None:
-            return await self.say("Couldn't check that right now.")
+            return await self.say("⚠️ Couldn't check that right now.")
         if not data:
-            return await self.say("The stream isn't live right now.")
+            return await self.say("⏱️ The stream isn't live right now.")
         start = datetime.fromisoformat(data[0]["started_at"].replace("Z", "+00:00"))
-        await self.say(f"Live for {core.human_duration((datetime.now(timezone.utc) - start).total_seconds())}.")
+        await self.say(f"⏱️ Live for {core.human_duration((datetime.now(timezone.utc) - start).total_seconds())}.")
 
     async def cmd_song(self, m, args):
         try:
@@ -136,17 +137,17 @@ class Bot:
     async def cmd_addcom(self, m, args):
         if self._mod_only(m) and args:
             err = COMMANDS.add(args[0].lower().lstrip("!"), " ".join(args[1:]))
-            await self.say(f"@{m.display} " + (err or f"added !{args[0].lower().lstrip('!')}"))
+            await self.say("✅ " + (err or f"added !{args[0].lower().lstrip('!')}"))
 
     async def cmd_editcom(self, m, args):
         if self._mod_only(m) and args:
             err = COMMANDS.edit(args[0].lower().lstrip("!"), " ".join(args[1:]))
-            await self.say(f"@{m.display} " + (err or f"updated !{args[0].lower().lstrip('!')}"))
+            await self.say("✅ " + (err or f"updated !{args[0].lower().lstrip('!')}"))
 
     async def cmd_delcom(self, m, args):
         if self._mod_only(m) and args:
             err = COMMANDS.delete(args[0].lower().lstrip("!"))
-            await self.say(f"@{m.display} " + (err or f"removed !{args[0].lower().lstrip('!')}"))
+            await self.say("✅ " + (err or f"removed !{args[0].lower().lstrip('!')}"))
 
     async def on_message(self, m: core.Msg):
         parsed = core.parse_command(m.text)
@@ -160,6 +161,7 @@ class Bot:
         if not core.may_reply(mode(), m):
             log.info("ignored !%s from %s (mode %s)", name, m.user, mode())
             return
+        self.reply_to = m.tags.get("id")
         if handler:
             await handler(m, args)
         elif self.cool.ready(name):

@@ -139,10 +139,10 @@ class HelperTests(unittest.TestCase):
 
     def test_now_playing(self):
         np = core.parse_np('window.NP={"on": true, "title": "Dirt", "artist": "Key Glock", "pos": 1};')
-        self.assertEqual(core.song_line(np), "Now playing: Dirt by Key Glock")
-        self.assertEqual(core.song_line(core.parse_np('window.NP={"on": false};')), "Nothing is playing right now.")
-        self.assertEqual(core.song_line(core.parse_np("garbage")), "Nothing is playing right now.")
-        self.assertEqual(core.song_line({"on": True, "title": "Solo"}), "Now playing: Solo")
+        self.assertEqual(core.song_line(np), "🎵 Now playing: Dirt by Key Glock")
+        self.assertEqual(core.song_line(core.parse_np('window.NP={"on": false};')), "🎵 Nothing is playing right now.")
+        self.assertEqual(core.song_line(core.parse_np("garbage")), "🎵 Nothing is playing right now.")
+        self.assertEqual(core.song_line({"on": True, "title": "Solo"}), "🎵 Now playing: Solo")
 
 
 class HelpTests(unittest.TestCase):
@@ -154,12 +154,12 @@ class HelpTests(unittest.TestCase):
             self.assertIn("!" + n, line)
         for n in ("addcom", "delcom", "editcom", "skip", "commands"):
             self.assertNotIn("!" + n, line)
-        self.assertTrue(line.startswith("Commands: "))
+        self.assertTrue(line.startswith("📋 Commands: "))
         self.assertNotIn("\n", line)
 
     def test_mod_list(self):
         line = core.help_line(self.ALL, ["discord"], mods=True)
-        self.assertTrue(line.startswith("Mod commands: "))
+        self.assertTrue(line.startswith("🛡️ Mod commands: "))
         for n in ("addcom", "editcom", "delcom", "skip"):
             self.assertIn("!" + n, line)
         self.assertNotIn("!discord", line)
@@ -193,5 +193,5 @@ if __name__ == "__main__":
 class SongStaleTest(unittest.TestCase):
     def test_stale_and_fresh(self):
         np = {"on": True, "title": "T", "artist": "A", "ts": 1_000_000}
-        self.assertEqual(core.song_line(np, now_ms=1_010_000), "Now playing: T by A")
-        self.assertEqual(core.song_line(np, now_ms=1_100_000), "Nothing is playing right now.")
+        self.assertEqual(core.song_line(np, now_ms=1_010_000), "🎵 Now playing: T by A")
+        self.assertEqual(core.song_line(np, now_ms=1_100_000), "🎵 Nothing is playing right now.")

@@ -63,13 +63,16 @@ async def play(req):
 
 
 async def search(req):
-    """Library songs matching ?q= (used by the Twitch bot's !sr)."""
+    """Songs matching ?q= from the whole Apple Music catalogue (used by the Twitch bot's !sr); ?lib=1 searches only the library."""
     term = req.query.get("q", "").strip()[:100]
     if not term:
         raise web.HTTPBadRequest()
-    js = f"""(async()=>{{const r=await {MK}.api.music('/v1/me/library/search',{{term:{json.dumps(term)},types:'library-songs',limit:5}});
-const d=((r.data.results||{{}})['library-songs']||{{}}).data||[];
-return d.map(x=>({{id:x.id,name:x.attributes.name,artist:x.attributes.artistName}}))}})()"""
+    lib = bool(req.query.get("lib"))
+    js = f"""(async()=>{{const m={MK};const lib={json.dumps(lib)};
+const path=lib?'/v1/me/library/search':'/v1/catalog/'+m.storefrontId+'/search';const key=lib?'library-songs':'songs';
+const r=await m.api.music(path,{{term:{json.dumps(term)},types:key,limit:5}});
+const d=((r.data.results||{{}})[key]||{{}}).data||[];
+return d.map(x=>({{id:x.id,name:x.attributes.name,artist:x.attributes.artistName,ms:x.attributes.durationInMillis||0}}))}})()"""
     return web.json_response(await evaluate(js) or [])
 
 

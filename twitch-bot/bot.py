@@ -30,6 +30,7 @@ SUBS = [("channel.follow", "2", lambda b: {"broadcaster_user_id": b, "moderator_
         ("channel.raid", "1", lambda b: {"to_broadcaster_user_id": b})]
 NP_FILE = Path(os.environ.get("NP_FILE", HERE / "np.js"))     # pushed from the PC
 COMMANDS = core.CommandStore(HERE / "commands.json", reserved=core.BUILTINS)
+SR_MAX_MS = 8 * 60 * 1000    # !sr refuses songs longer than this
 SEEDS = {"discord": "💬 Join the DPGS Discord: https://discord.gg/Bk5pVtDrnp",
          "socials": "🔗 Shane's links: https://guns.lol/topdog69"}
 CHANNEL = os.environ.get("TWITCH_CHANNEL", "shanerunhamofficial").lower()
@@ -155,7 +156,8 @@ class Bot:
         self.throttle = core.Throttle()
         self.cool = core.Cooldowns(5.0)
         self.help_cool = core.Cooldowns(30.0)
-        self.sr_cool = core.Cooldowns(30.0)
+        self.sr_cool = core.Cooldowns(60.0)
+        self.sr_hist: dict[str, list[float]] = {}
         for k, v in SEEDS.items():
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
@@ -250,12 +252,20 @@ class Bot:
             return await self.say("🎶 Song requests are offline right now.")
         if not found:
             return await self.say(f"🎶 Couldn't find \"{q}\" in the library.")
-        song = found[0]
+        song = next((x for x in found if 0 < x.get("ms", 0) <= SR_MAX_MS), None)
+        if not song:
+            return await self.say(f"🎶 That one's too long (songs can be up to {SR_MAX_MS // 60000} minutes).")
+        now = time.time()
+        hist = self.sr_hist.setdefault(m.user, [])
+        hist[:] = [t for t in hist if now - t < 1800]
+        if len(hist) >= 3 and not self._mod_only(m):
+            return await self.say("🎶 You've used your 3 requests for now, try again in a while.")
         res = await self.music("POST", "/api/queue", json={"id": song["id"], "max": 10})
         if not res:
             return await self.say("🎶 Song requests are offline right now.")
         if res.get("full"):
             return await self.say("🎶 The queue is full, try again in a bit.")
+        hist.append(now)
         await self.say(f"🎶 Queued: {song['name']} • {song['artist']}" + (f" ({res['ahead']} ahead)" if res["ahead"] else ""))
 
     async def cmd_skip(self, m, args):

@@ -1,0 +1,11 @@
+[Unit]
+Description=Audio levels for the DPGS v2 stream graphics (ws://127.0.0.1:5407)
+After=pipewire-pulse.service
+
+[Service]
+ExecStart=%h/homelab/stream-levels/levels.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

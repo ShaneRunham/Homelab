@@ -9,9 +9,15 @@ warn() { printf '  \e[33mWARN\e[0m  %s\n' "$*"; }
 fail() { printf '  \e[31mBAD\e[0m   %s\n' "$*"; bad=$((bad+1)); }
 
 echo "== Services, backup, disks"
-for u in homelab-bot inspect-bot syncthing app-dev.lizardbyte.app.Sunshine; do
+for u in homelab-bot syncthing app-dev.lizardbyte.app.Sunshine; do
   systemctl --user is-active --quiet "$u" && ok "$u running" || fail "$u not running (systemctl --user status $u)"
 done
+# DPGS bot: disabled here = the PC is the fallback (bot runs on the server in dpgs-vps/ovh-ip); rollback-to-pc.sh enables it
+if systemctl --user is-enabled --quiet inspect-bot; then
+  systemctl --user is-active --quiet inspect-bot && ok "inspect-bot running (PC is main)" || fail "inspect-bot not running (systemctl --user status inspect-bot)"
+elif systemctl --user is-active --quiet inspect-bot; then
+  fail "inspect-bot running on the PC while $(cat ~/homelab/dpgs-vps/ovh-ip 2>/dev/null) is main: two bots on one token, stop it (systemctl --user stop inspect-bot)"
+else ok "inspect-bot off (PC is the fallback, live on $(cat ~/homelab/dpgs-vps/ovh-ip 2>/dev/null))"; fi
 for c in forgejo forgejo-runner; do
   [[ $(docker inspect -f '{{.State.Running}}' "$c" 2>/dev/null) == true ]] && ok "container $c running" \
     || fail "container $c not running (cd ~/homelab && docker compose up -d)"
@@ -34,8 +40,10 @@ lsmod | grep -q '^amdgpu' && ok "amdgpu loaded" || fail "amdgpu not loaded (GPU 
 [[ -e /sys/class/net/wlp3s0 ]] && ok "Wi-Fi wlp3s0 present" || fail "Wi-Fi wlp3s0 missing (services use 192.168.0.10)"
 # Only plasmashell's rejects mean the kernel crashes Plasma; other apps (e.g. chiaki-ng) can hit it too
 cs=$(journalctl -b -q --no-pager _COMM=plasmashell -g 'CS has been rejected' 2>/dev/null | wc -l)
-[[ $cs -eq 0 ]] && ok "no Plasma 'CS has been rejected' errors this boot" \
-  || fail "$cs Plasma 'CS has been rejected' errors this boot: kernel $k crashes Plasma, sudo grubby --set-default /boot/vmlinuz-7.2.15-200.fc44.x86_64 (see ~/CLAUDE.md)"
+# Since the 23 Dec firmware/Mesa update this also happens on 7.2.15 (the known-good kernel), so switching kernel isn't the fix there
+if [[ $cs -eq 0 ]]; then ok "no Plasma 'CS has been rejected' errors this boot"
+elif [[ $k == 7.2.15-* ]]; then warn "$cs Plasma 'CS has been rejected' errors this boot on $k: the 23 Dec firmware/Mesa issue, not the kernel; if Plasma keeps crashing see ~/CLAUDE.md Gotchas"
+else fail "$cs Plasma 'CS has been rejected' errors this boot on kernel $k: try 7.2.15 (sudo grubby --set-default /boot/vmlinuz-7.2.15-200.fc44.x86_64); see ~/CLAUDE.md Gotchas"; fi
 other=$(journalctl -b -q --no-pager -g 'CS has been rejected' 2>/dev/null | grep -v ' plasmashell\[' | awk '{split($5, a, /[\[:]/); print a[1]}' | sort | uniq -c | awk '{printf "%s%s x%s", (NR>1?", ":""), $2, $1}')
 [[ -n $other ]] && echo "  info  'CS has been rejected' from other apps this boot (not Plasma): $other"
 

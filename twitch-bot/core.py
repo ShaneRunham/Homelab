@@ -232,6 +232,10 @@ BUILTINS = {
     "addcom": ("add a command: !addcom <name> <text>", True),
     "editcom": ("change a command: !editcom <name> <text>", True),
     "delcom": ("remove a command: !delcom <name>", True),
+    "shoutout": ("plug another streamer with a link: !shoutout <name>", True),
+    "roll": ("roll a die: !roll, !roll 20 (any size up to 1000)", False),
+    "8ball": ("ask the magic 8-ball: !8ball <question>", False),
+    "game": ("what the streamer is playing", False),
     "testalert": ("show a test alert on stream: !testalert follow|sub|raid|gift [name] (streamer only)", True),
 }
 HELP_MAX = 380      # one chat message (Twitch allows 500); leave room for the @name
@@ -286,3 +290,18 @@ def alert_from_event(sub_type: str, e: dict) -> dict | None:
         v = e.get("viewers", 0)
         return {"type": "raid", "name": e.get("from_broadcaster_user_name", ""), "extra": f"{v} viewer{'' if v == 1 else 's'}"}
     return None
+
+
+# ---------------------------------------------------------------- fun commands
+EIGHTBALL = ["It is certain.", "Without a doubt.", "Yes, definitely.", "Most likely.", "Signs point to yes.",
+             "Ask again later.", "Cannot predict now.", "Better not tell you now.",
+             "Don't count on it.", "My sources say no.", "Very doubtful.", "Outlook not so good."]
+LOGIN_RE = re.compile(r"^[a-z0-9_]{1,25}$")
+
+
+def parse_roll(args: list[str]) -> int | None:
+    """!roll -> 6 sides; !roll 20 / !roll d20 -> 20; None if it isn't a number from 2 to 1000."""
+    if not args:
+        return 6
+    a = args[0].lower().lstrip("d")
+    return int(a) if a.isdigit() and 2 <= int(a) <= 1000 else None

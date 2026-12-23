@@ -204,5 +204,19 @@ class AlertTests(unittest.TestCase):
         self.assertIsNone(core.alert_from_event("channel.unknown", {}))
 
 
+class FunTests(unittest.TestCase):
+    def test_roll(self):
+        self.assertEqual(core.parse_roll([]), 6)
+        self.assertEqual(core.parse_roll(["d20"]), 20)
+        self.assertEqual(core.parse_roll(["20"]), 20)
+        for bad in (["1"], ["1001"], ["x"], ["-5"]):
+            self.assertIsNone(core.parse_roll(bad))
+
+    def test_login(self):
+        self.assertTrue(core.LOGIN_RE.match("some_user1"))
+        self.assertFalse(core.LOGIN_RE.match("a b"))
+        self.assertFalse(core.LOGIN_RE.match("../x"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import random
 import time
 from datetime import datetime, timezone
 import urllib.parse
@@ -144,7 +145,7 @@ async def eventsub_run():
 
 
 class Bot:
-    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "sr", "skip", "testalert", "addcom", "editcom", "delcom"}
+    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "sr", "skip", "shoutout", "roll", "8ball", "game", "testalert", "addcom", "editcom", "delcom"}
 
     def __init__(self):
         self.ws = None
@@ -157,7 +158,7 @@ class Bot:
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
         self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage, "rank": self.cmd_rank,
-                         "song": self.cmd_song, "sr": self.cmd_sr, "skip": self.cmd_skip, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
+                         "song": self.cmd_song, "sr": self.cmd_sr, "shoutout": self.cmd_shoutout, "roll": self.cmd_roll, "8ball": self.cmd_8ball, "game": self.cmd_game, "skip": self.cmd_skip, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
         if not self.throttle.allow():
@@ -259,6 +260,50 @@ class Bot:
         if self._mod_only(m) and await self.music("POST", "/api/cmd", json={"cmd": "next"}):
             await self.say("⏭️ Skipped.")
 
+    async def helix(self, path: str, **params):
+        cid, _ = auth.client()
+        tok = await app_token(self.http)
+        async with self.http.get("https://api.twitch.tv/helix/" + path, params=params,
+                                 headers={"Client-Id": cid, "Authorization": f"Bearer {tok}"}) as r:
+            return (await r.json()).get("data", []) if r.status == 200 else None
+
+    async def channel_game(self, login: str):
+        """(display name, game) of a channel, or None if the lookup failed / no such user."""
+        u = await self.helix("users", login=login)
+        if not u:
+            return None
+        c = await self.helix("channels", broadcaster_id=u[0]["id"])
+        return u[0]["display_name"], (c[0].get("game_name") if c else "") or ""
+
+    async def cmd_shoutout(self, m, args):
+        if not self._mod_only(m) or not args:
+            return
+        login = args[0].lower().lstrip("@")
+        if not core.LOGIN_RE.match(login):
+            return await self.say("Usage: !shoutout <twitch name>")
+        info = await self.channel_game(login)
+        if not info:
+            return await self.say(f"⚠️ Couldn't find {login} on Twitch.")
+        name, game = info
+        await self.say(f"📣 Go check out {name}!" + (f" They were last playing {game}." if game else "") + f" https://twitch.tv/{login}")
+
+    async def cmd_roll(self, m, args):
+        sides = core.parse_roll(args)
+        if sides is None:
+            return await self.say("🎲 Usage: !roll or !roll 20 (a number from 2 to 1000)")
+        await self.say(f"🎲 {m.display} rolled a {random.randint(1, sides)} (d{sides})")
+
+    async def cmd_8ball(self, m, args):
+        if not args:
+            return await self.say("🎱 Ask a question: !8ball <question>")
+        await self.say(f"🎱 {random.choice(core.EIGHTBALL)}")
+
+    async def cmd_game(self, m, args):
+        info = await self.channel_game(CHANNEL)
+        if not info:
+            return await self.say("⚠️ Couldn't check that right now.")
+        await self.say(f"🎮 Playing {info[1]}" if info[1] else "🎮 No game set right now.")
+
     async def cmd_testalert(self, m, args):
         if not m.is_broadcaster:
             return
@@ -297,6 +342,9 @@ class Bot:
     async def on_message(self, m: core.Msg):
         parsed = core.parse_command(m.text)
         if not parsed:
+            if m.tags.get("first-msg") == "1" and core.may_reply(mode(), m):
+                self.reply_to = m.tags.get("id")
+                await self.say(f"👋 Welcome in, {m.display}! Type !help to see what I can do, or !discord to join the crew.")
             return
         name, args = parsed
         handler = self.commands.get(name)

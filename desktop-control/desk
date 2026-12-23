@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""desk click X Y [right|middle] [double] | move X Y | type TEXT | key ctrl+l | scroll N | shot [PATH] | status | off | on"""
+import json, os, socket, subprocess, sys
+from pathlib import Path
+SOCK = os.path.join(os.environ["XDG_RUNTIME_DIR"], "desk.sock")
+OFF = Path.home() / ".config/desk-control/off"
+a = sys.argv[1:]
+if not a: sys.exit(__doc__)
+if a[0] == "off": OFF.touch(); sys.exit("desk control OFF")
+if a[0] == "on": OFF.unlink(missing_ok=True); sys.exit("desk control ON")
+if a[0] == "shot":
+    p = a[1] if len(a) > 1 else "/tmp/desk-shot.png"
+    subprocess.run(["spectacle", "-b", "-n", "-f", "-o", p], capture_output=True); print(p); sys.exit()
+req = {"cmd": a[0]}
+if a[0] in ("click", "move"):
+    req.update(x=float(a[1]), y=float(a[2]))
+    if "right" in a: req["button"] = "right"
+    if "middle" in a: req["button"] = "middle"
+    if "double" in a: req["count"] = 2
+elif a[0] == "type": req["text"] = " ".join(a[1:])
+elif a[0] == "key": req["combo"] = a[1]
+elif a[0] == "scroll": req["steps"] = int(a[1])
+s = socket.socket(socket.AF_UNIX); s.connect(SOCK); s.sendall((json.dumps(req) + "\n").encode())
+print(s.makefile().readline().strip())

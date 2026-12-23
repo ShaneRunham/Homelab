@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#0f0c0e"><title>Music</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0f0c0e;color:#f6eedd;font:16px Inter,system-ui,sans-serif;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body{margin:0;background:#0f0c0e;color:#f6eedd;font:16px Inter,system-ui,sans-serif;padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;background:#0f0c0eee;backdrop-filter:blur(16px);padding:12px 14px 8px;z-index:2}
 input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #fff2;background:#fff1;color:inherit;font:inherit}
 .tabs{display:flex;gap:8px;margin-top:10px}
@@ -25,6 +25,8 @@ input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px soli
 .ctl button{width:46px;height:46px;border-radius:50%;border:0;background:#fff1;color:#f6eedd;font-size:20px}
 .ctl #pp{background:#e9c46a;color:#1b1510}
 #seek{width:100%;margin:10px 0 0;accent-color:#e9c46a}
+.vol{display:flex;gap:10px;align-items:center;margin-top:8px;color:#f6eedd99;font-size:18px}
+#vol{flex:1;margin:0;accent-color:#e9c46a}
 #msg{padding:30px;text-align:center;color:#f6eedd99}
 </style></head><body>
 <header><input type="text" id="q" placeholder="Search your library" autocomplete="off">
@@ -32,7 +34,8 @@ input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px soli
 <div id="list"></div><div id="msg"></div>
 <div id="bar"><div class="t"><img id="art" alt=""><div class="n"><b id="ti">Nothing playing</b><small id="ar"></small></div>
 <div class="ctl"><button id="pv">⏮</button><button id="pp">▶</button><button id="nx">⏭</button></div></div>
-<input type="range" id="seek" min="0" max="1" step="1" value="0"></div>
+<input type="range" id="seek" min="0" max="1" step="1" value="0">
+<div class="vol"><span aria-hidden="true">🔈</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0" aria-label="Volume"><span aria-hidden="true">🔊</span></div></div>
 <script>
 const $=s=>document.querySelector(s);let kind='songs',cache={},playing=false,busy=false;
 const art=(u,w)=>u?u.replace('{w}',w).replace('{h}',w):'';
@@ -52,8 +55,12 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.que
 const cmd=(c,v)=>api('/api/cmd',{cmd:c,value:v}).then(tick).catch(()=>{});
 $('#pp').onclick=()=>cmd(playing?'pause':'play');$('#nx').onclick=()=>cmd('next');$('#pv').onclick=()=>cmd('prev');
 $('#seek').onchange=e=>cmd('seek',e.target.value);
+let vNext=null,vBusy=false;// live volume while dragging: one request at a time, always ending on the latest value
+function setVol(){if(vBusy||vNext===null)return;vBusy=true;const v=vNext;vNext=null;api('/api/cmd',{cmd:'volume',value:v}).catch(()=>{}).finally(()=>{vBusy=false;setVol()})}
+$('#vol').oninput=e=>{vNext=e.target.value;setVol()};
 async function tick(){if(busy)return;busy=true;try{const s=await api('/api/state');playing=s.playing;
  $('#ti').textContent=s.title||'Nothing playing';$('#ar').textContent=s.artist||'';$('#pp').textContent=playing?'⏸':'▶';
- $('#art').src=art(s.art,112);if(document.activeElement!==$('#seek')){$('#seek').max=s.len||1;$('#seek').value=s.pos||0}}catch(e){}busy=false}
+ $('#art').src=art(s.art,112);if(document.activeElement!==$('#seek')){$('#seek').max=s.len||1;$('#seek').value=s.pos||0}
+ if(document.activeElement!==$('#vol')&&vNext===null&&!vBusy)$('#vol').value=s.vol??0;}catch(e){}busy=false}
 setInterval(tick,2000);tick();load('songs');
 </script></body></html>

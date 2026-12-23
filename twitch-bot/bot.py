@@ -21,6 +21,7 @@ import core
 HERE = Path(__file__).resolve().parent
 TOKENS = HERE / "tokens.json"
 MODE_FILE = HERE / "mode.txt"
+SR_MODE_FILE = HERE / "sr_mode.txt"      # approve (default) | auto | off
 EVENTS = HERE / "events.jsonl"                                  # alerts for the overlay, pulled by the PC
 EVENTSUB = "wss://eventsub.wss.twitch.tv/ws"
 SUBS = [("channel.follow", "2", lambda b: {"broadcaster_user_id": b, "moderator_user_id": b}),
@@ -43,6 +44,14 @@ def mode() -> str:
         return MODE_FILE.read_text().strip().lower() or "shane"
     except OSError:
         return "shane"
+
+
+def sr_mode() -> str:
+    try:
+        v = SR_MODE_FILE.read_text().strip().lower()
+    except OSError:
+        return "approve"
+    return v if v in ("approve", "auto", "off") else "approve"
 
 
 def load_tokens() -> dict:
@@ -147,7 +156,7 @@ async def eventsub_run():
 
 
 class Bot:
-    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "sr", "skip", "shoutout", "purge", "roll", "8ball", "game", "testalert", "addcom", "editcom", "delcom"}
+    AVAILABLE = {"help", "commands", "uptime", "followage", "rank", "song", "sr", "skip", "srmode", "requests", "approve", "reject", "shoutout", "purge", "roll", "8ball", "game", "testalert", "addcom", "editcom", "delcom"}
 
     def __init__(self):
         self.ws = None
@@ -158,11 +167,12 @@ class Bot:
         self.help_cool = core.Cooldowns(30.0)
         self.sr_cool = core.Cooldowns(60.0)
         self.sr_hist: dict[str, list[float]] = {}
+        self.pending: list[dict] = []        # requests waiting for a mod: {id, name, artist, user, ts}
         for k, v in SEEDS.items():
             if COMMANDS.get(k) is None:
                 COMMANDS.add(k, v)
         self.commands = {"ping": self.cmd_ping, "help": self.cmd_help, "commands": self.cmd_help, "uptime": self.cmd_uptime, "followage": self.cmd_followage, "rank": self.cmd_rank,
-                         "song": self.cmd_song, "sr": self.cmd_sr, "shoutout": self.cmd_shoutout, "purge": self.cmd_purge, "roll": self.cmd_roll, "8ball": self.cmd_8ball, "game": self.cmd_game, "skip": self.cmd_skip, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
+                         "song": self.cmd_song, "sr": self.cmd_sr, "srmode": self.cmd_srmode, "requests": self.cmd_requests, "approve": self.cmd_approve, "reject": self.cmd_reject, "shoutout": self.cmd_shoutout, "purge": self.cmd_purge, "roll": self.cmd_roll, "8ball": self.cmd_8ball, "game": self.cmd_game, "skip": self.cmd_skip, "testalert": self.cmd_testalert, "addcom": self.cmd_addcom, "editcom": self.cmd_editcom, "delcom": self.cmd_delcom}
 
     async def say(self, text: str):
         if not self.throttle.allow():
@@ -243,6 +253,8 @@ class Bot:
 
     async def cmd_sr(self, m, args):
         q = " ".join(args).strip()[:80]
+        if sr_mode() == "off":
+            return await self.say("🎶 Song requests are closed right now.")
         if not q:
             return await self.say("🎶 Request a song from Shane's library: !sr <song or artist>")
         if not self.sr_cool.ready(m.user):
@@ -260,6 +272,13 @@ class Bot:
         hist[:] = [t for t in hist if now - t < 1800]
         if len(hist) >= 3 and not self._mod_only(m):
             return await self.say("🎶 You've used your 3 requests for now, try again in a while.")
+        if sr_mode() == "approve" and not self._mod_only(m):
+            self.pending[:] = [p for p in self.pending if now - p["ts"] < 3600]
+            if len(self.pending) >= 15:
+                return await self.say("🎶 Too many requests waiting, try again in a bit.")
+            hist.append(now)
+            self.pending.append({**song, "user": m.display, "ts": now})
+            return await self.say(f"📝 Request added: {song['name']} • {song['artist']} (waiting for approval)")
         res = await self.music("POST", "/api/queue", json={"id": song["id"], "max": 10})
         if not res:
             return await self.say("🎶 Song requests are offline right now.")
@@ -267,6 +286,52 @@ class Bot:
             return await self.say("🎶 The queue is full, try again in a bit.")
         hist.append(now)
         await self.say(f"🎶 Queued: {song['name']} • {song['artist']}" + (f" ({res['ahead']} ahead)" if res["ahead"] else ""))
+
+    async def cmd_srmode(self, m, args):
+        if not self._mod_only(m):
+            return
+        if not args or args[0].lower() not in ("approve", "auto", "off"):
+            return await self.say(f"🎶 Requests are on '{sr_mode()}'. Use !srmode approve|auto|off")
+        SR_MODE_FILE.write_text(args[0].lower())
+        await self.say(f"🎶 Song requests: {args[0].lower()}")
+
+    async def cmd_requests(self, m, args):
+        if not self._mod_only(m):
+            return
+        if not self.pending:
+            return await self.say("📝 No requests waiting.")
+        shown = "  ".join(f"{i}) {p['name']} • {p['artist']} ({p['user']})" for i, p in enumerate(self.pending, 1))
+        await self.say(("📝 " + shown)[:420] + " — !approve n / !reject n")
+
+    def _pick(self, args):
+        """Requests chosen by '3', 'all' or nothing (the oldest)."""
+        if args and args[0].lower() == "all":
+            return list(self.pending)
+        n = int(args[0]) if args and args[0].isdigit() else 1
+        return [self.pending[n - 1]] if 1 <= n <= len(self.pending) else []
+
+    async def cmd_approve(self, m, args):
+        if not self._mod_only(m):
+            return
+        chosen = self._pick(args)
+        if not chosen:
+            return await self.say("📝 Nothing waiting with that number.")
+        for p in chosen:
+            res = await self.music("POST", "/api/queue", json={"id": p["id"], "max": 10})
+            if not res or res.get("full"):
+                return await self.say("🎶 Couldn't queue it (queue full or the PC is off).")
+            self.pending.remove(p)
+        await self.say("✅ Queued: " + ", ".join(f"{p['name']} ({p['user']})" for p in chosen))
+
+    async def cmd_reject(self, m, args):
+        if not self._mod_only(m):
+            return
+        chosen = self._pick(args)
+        if not chosen:
+            return await self.say("📝 Nothing waiting with that number.")
+        for p in chosen:
+            self.pending.remove(p)
+        await self.say(f"🗑️ Removed {len(chosen)} request{'' if len(chosen) == 1 else 's'}.")
 
     async def cmd_skip(self, m, args):
         if self._mod_only(m) and await self.music("POST", "/api/cmd", json={"cmd": "next"}):

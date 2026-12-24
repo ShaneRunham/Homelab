@@ -3,7 +3,7 @@
 Opens the PS5 window + OBS, goes live, switches scenes, replay, sound, music, Twitch title/category, ends the stream.
 Listens on 127.0.0.1 only; `tailscale serve` publishes it to the tailnet. Twitch uses its own token (scope
 channel:manage:broadcast, approved from the phone, kept in ~/.config/stream-remote/), separate from the chat bot's on OVH."""
-import asyncio, base64, importlib.util, itertools, json, os, re, subprocess, time
+import asyncio, base64, contextlib, importlib.util, itertools, json, os, re, signal, subprocess, time
 from pathlib import Path
 
 import aiohttp
@@ -110,7 +110,7 @@ async def status():
     global last_bytes
     window, ps5 = await asyncio.gather(cached("window", 4, ps5_window), cached("ps5", 8, lambda: asyncio.to_thread(SC.ps5_state)))
     s = {"ps5": ps5 == "200", "window": bool(window), "obs": False, "picture": False, "live": False, "game": game(),
-         "opening": bool(opening and not opening.done()), "twitch": await cached("twitch", 30, twitch_info)}
+         "opening": bool(opening and not opening.done()), "twitch": await cached("twitch", 30, twitch_info), "apps": await cached("apps", 4, apps_open)}
     try:
         st, sc = await OBS.req("GetStreamStatus"), await OBS.req("GetCurrentProgramScene")
         s.update(obs=True, live=st["outputActive"], reconnecting=st["outputReconnecting"], secs=st["outputDuration"] // 1000,
@@ -274,6 +274,49 @@ async def a_open(d):
     opening = asyncio.create_task(get_ready())
 
 
+APPS = {"the PS5 window": ("-x", "chiaki"), "OBS": ("-x", "obs"), "Apple Music": ("-f", rf"^/opt/brave\.com/brave/brave --user-data-dir={HOME}/\.config/brave-music ")}
+
+
+async def pids(app):
+    return [int(p) for p in (await SC.sh("pgrep", *APPS[app]))[1].split()]
+
+
+async def apps_open():
+    return [a for a in APPS if await pids(a)]
+
+
+async def a_close(d):
+    """Closes what Get everything ready opens. Never while live or recording, nor when OBS can't say whether it is."""
+    if busy.get("live") and busy["live"].locked():
+        raise Oops("It's going live. End the stream first.")
+    if await pids("OBS"):
+        try:
+            live, rec = (await OBS.req("GetStreamStatus"))["outputActive"], (await OBS.req("GetRecordStatus"))["outputActive"]
+        except (Oops, TypeError):
+            raise Oops("OBS isn't answering yet. Wait 10 seconds and try again.")
+        if live or rec:
+            raise Oops("You're live. End the stream first." if live else "OBS is recording. Stop that on the PC first.")
+    if opening and not opening.done():
+        opening.cancel()
+    await SC.sh("pkill", "-f", f"^/bin/bash {HOME}/.local/bin/stream-start")   # it may still be waiting to open OBS
+    if await pids("OBS"):
+        await OBS.req("StopReplayBuffer")   # else OBS asks "are you sure?" on the PC
+        await OBS.drop()
+    for _ in range(2):   # twice: Apple Music may have been just about to open
+        for a in APPS:
+            for p in await pids(a):
+                with contextlib.suppress(ProcessLookupError):
+                    # asked to close, so they save first; chiaki-ng would answer with a "put the PS5 to sleep?" box on the PC and stay open
+                    os.kill(p, signal.SIGKILL if a == "the PS5 window" else signal.SIGTERM)
+        for _ in range(16):
+            await asyncio.sleep(0.5)
+            if not (left := await apps_open()):
+                break
+    cache.clear()
+    if left:
+        raise Oops(f"Still open: {' and '.join(left)}. Close it on the PC.")
+
+
 async def a_live(d):
     if (await OBS.req("GetStreamStatus"))["outputActive"]:
         return
@@ -360,7 +403,7 @@ async def a_check(d):
     return {k: v[k] for k in ("head", "sub", "fix", "look")}
 
 
-ACTIONS = {"open": a_open, "live": a_live, "stop": a_stop, "scene": a_scene, "sound": a_sound, "info": a_info, "connect": a_connect, "check": a_check}
+ACTIONS = {"open": a_open, "close": a_close, "live": a_live, "stop": a_stop, "scene": a_scene, "sound": a_sound, "info": a_info, "connect": a_connect, "check": a_check}
 busy = {}
 
 
@@ -381,7 +424,7 @@ async def do(req):
     if name not in ACTIONS:
         raise web.HTTPNotFound()
     lock = busy.setdefault(name, asyncio.Lock())
-    if lock.locked() and name in ("open", "live", "stop", "check"):   # a double tap
+    if lock.locked() and name in ("open", "close", "live", "stop", "check"):   # a double tap
         return web.json_response({"error": "Already doing that."})
     async with lock:
         try:

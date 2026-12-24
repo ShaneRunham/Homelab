@@ -30,7 +30,7 @@ svg{width:26px;height:26px;fill:currentColor;display:block}
 .wide{width:100%}
 header{display:flex;align-items:center;gap:10px;height:44px;margin-bottom:12px}
 header img{width:36px;height:36px}
-#pill{margin-left:auto;display:flex;align-items:center;gap:10px;font:500 21px Oswald;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:var(--soft)}
+header button{min-height:44px;padding:6px 18px}header h1{margin-right:auto}#pill{margin-left:10px;display:flex;align-items:center;gap:10px;font:500 21px Oswald;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:var(--soft)}
 #pill i{width:10px;height:10px;border-radius:50%;background:#84737a}
 .live #pill{color:var(--ink)}.live #pill i{background:var(--pink)}
 /* left: what viewers see, and the one big button */
@@ -60,7 +60,7 @@ section{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}sectio
 #scenes button::after{content:"";position:absolute;inset:0;border-radius:16px;border:3px solid transparent;background:var(--plate) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);opacity:0;transition:opacity .15s}
 #scenes .on::after{opacity:1}#scenes .on img{opacity:1}
 #scenes span{position:absolute;left:15px;right:15px;bottom:12px;text-align:left;font-size:18px;letter-spacing:-.01em}
-#scenes em{position:absolute;right:14px;top:12px;font:600 14px Inter;background:rgba(11,8,10,.78);border-radius:12px;padding:3px 10px;color:var(--gold);opacity:0}#scenes .on em,#replay:disabled em{opacity:1}#replay:disabled{opacity:1;color:var(--soft)}#replay:disabled img{opacity:.25}#replay:disabled em{color:var(--soft)}#replay:disabled svg{opacity:.5}
+#scenes em{position:absolute;right:14px;top:12px;font:600 14px Inter;background:rgba(11,8,10,.78);border-radius:12px;padding:3px 10px;color:var(--gold);opacity:0}#scenes .on em,#replay:disabled em{opacity:1}#replay:disabled{opacity:1;color:var(--soft)}body:not(.obs) #replay{opacity:.42}#replay:disabled img{opacity:.25}#replay:disabled em{color:var(--soft)}#replay:disabled svg{opacity:.5}
 #replay svg{position:absolute;top:12px;left:13px}
 /* sound: drag anywhere on it; it moves with the finger and never jumps */
 .snd{display:grid;grid-template-columns:1fr 60px;gap:10px;margin-bottom:10px}
@@ -116,7 +116,7 @@ section{border:0;margin:0;padding:0}#mid>h2{display:none}
 </style>
 </head>
 <body>
-<header><img src="/logo-256.png" alt=""><h1>Stream Remote</h1><div id="pill" role="status"><i></i><span>Connecting</span></div></header>
+<header><img src="/logo-256.png" alt=""><h1>Stream Remote</h1><button id="close" hidden>Close apps</button><div id="pill" role="status"><i></i><span>Connecting</span></div></header>
 <main>
 <div id="left">
   <div id="screen"><span id="blank">OBS is closed</span><canvas id="shot" width="960" height="540" role="img" aria-label="What viewers see" hidden></canvas></div>
@@ -209,16 +209,20 @@ $("golive").onclick=()=>{const t=S.twitch;sheet($("golive"),"Go live now?",t.tit
   [["Go live","main",async()=>{const j=await press($("golive"),"Going live",()=>act("live"));if(!j.error){buzz([20,60,20]);toast("You're live, on Starting Soon.")}}],["Not yet",""]])};
 $("finish").onclick=()=>sheet($("finish"),"End stream?",S.scene==="Ending"?"This takes you off air.":"You can show the Ending screen first to say goodbye, then stop when you're ready.",
   [...(S.scene==="Ending"?[]:[["Show Ending screen","",()=>go("Ending")]]),["Stop streaming now","main",async()=>{const j=await press($("finish"),"Stopping",()=>act("stop"));if(!j.error)toast("Stream ended.")}],["Keep streaming",""]]);
+const AND=a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a.at(-1):a[0];
+$("close").onclick=()=>sheet($("close"),"Close apps on the PC?",`This closes ${AND(S.apps)}. The PS5 stays on.`,
+  [["Close them","main",async()=>{const j=await press($("close"),"Closing",()=>act("close"));if(!j.error)toast("Everything is closed.")}],["Keep them open",""]]);
 $("connect").onclick=async()=>{const w=window.open("","_blank");const j=await act("connect");if(j.code)codeNote=`Press Authorize on the page that opened. Or on your phone: twitch.tv/activate, code ${j.code}.`;if(j.url){if(w)w.location=j.url;else location=j.url}else if(w)w.close()};
 $("check").onclick=()=>press($("check"),"Checking",async()=>{const j=await act("check");if(j.error)return;
   $("result").replaceChildren(el("h2",j.head),...(j.fix.length+j.look.length?[]:[el("p",j.sub)]),...[...j.fix,...j.look].map(x=>{const p=el("p",x.text);p.prepend(el("b",x.title));return p}));show($("resd"),$("check"))});$("resx").onclick=()=>$("resd").close();
 $("about").onclick=()=>{edited=false;draw();show($("infod"),$("about"))};$("infox").onclick=()=>{edited=false;$("infod").close()};
 function draw(){
   const ready=S.ps5&&S.window&&S.obs&&S.picture,t=S.twitch||{};
-  document.body.classList.toggle("live",!!S.live);
+  document.body.classList.toggle("live",!!S.live);document.body.classList.toggle("obs",!!S.obs);
   $("pill").lastChild.textContent=S.live?(S.reconnecting?"Reconnecting":"Live "+clock(S.secs)):"Off air";
   ["ps5","window","obs","picture"].forEach(k=>$("s-"+k).classList.toggle("ok",!!S[k]));
   $("steps").hidden=$("open").hidden=S.live||ready;$("golive").hidden=$("calm").hidden=S.live||!ready;$("finish").hidden=$("nums").hidden=!S.live;
+  $("close").hidden=S.live||!(S.apps||[]).length;
   if(!$("open").dataset.busy){$("open").disabled=!!S.opening;$("open").textContent=S.opening?"Opening, up to a minute":"Get everything ready"}
   document.querySelectorAll("#scenes button,#sound button").forEach(b=>b.disabled=!S.obs);document.querySelectorAll("#sound .fader").forEach(f=>f.setAttribute("aria-disabled",!S.obs));
   $("blank").hidden=!!S.obs;if(!S.obs)$("shot").hidden=true;

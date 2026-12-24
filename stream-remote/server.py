@@ -30,6 +30,9 @@ SC.METERS = 0         # this connection stays open and is mostly idle: no 20-a-s
 CHECK = load_check()  # the Stream Check itself, which does need them
 
 
+ART = {p.name for p in (HERE / "art").glob("*.webp")}
+
+
 class Oops(Exception):
     """A plain-words message for the phone."""
 
@@ -370,6 +373,12 @@ async def music(req):
         raise web.HTTPServiceUnavailable()
 
 
+async def art(req):
+    if req.match_info["name"] not in ART:
+        raise web.HTTPNotFound()
+    return web.FileResponse(HERE / "art" / req.match_info["name"], headers={"Cache-Control": "max-age=86400"})
+
+
 def file(name):
     async def h(req):
         return web.FileResponse(HERE / name)
@@ -394,7 +403,7 @@ def make_app():
     app.cleanup_ctx.append(session)
     app.add_routes([web.get("/", file("index.html")), web.get("/api/state", state), web.get("/api/shot", shot), web.post("/api/do/{name}", do),
                     web.get("/api/music/{name}", music, allow_head=False), web.post("/api/music/{name}", music),
-                    web.get("/manifest.json", manifest)] + [web.get("/" + n, file(n)) for n in ("Oswald.ttf", "Inter-latin.woff2", "logo-256.png")])
+                    web.get("/art/{name}", art), web.get("/manifest.json", manifest)] + [web.get("/" + n, file(n)) for n in ("Oswald.ttf", "Inter-latin.woff2", "logo-256.png")])
     return app
 
 

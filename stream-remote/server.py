@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Stream Remote: Shane plays the PS5 on the TV and runs the whole stream from the tablet. https://fedora.tailnet.ts.net:8451
+Opens the PS5 window + OBS, goes live, switches scenes, replay, sound, music, Twitch title/category, ends the stream.
+Listens on 127.0.0.1 only; `tailscale serve` publishes it to the tailnet. Twitch uses its own token (scope
+channel:manage:broadcast, approved from the phone, kept in ~/.config/stream-remote/), separate from the chat bot's on OVH."""
+import asyncio, importlib.util, json, os, re, subprocess, time
+from pathlib import Path
+
+import aiohttp
+from aiohttp import web
+
+HOME, HERE = Path.home(), Path(__file__).resolve().parent
+PORT, HOSTS = 5410, {"fedora.tailnet.ts.net:8451", "127.0.0.1:5410"}
+CHANNEL = "shanerunhamofficial"
+GAME_JS = HOME / "obs-dpgs/game.js"
+TOKEN = HOME / ".config/stream-remote/twitch.json"
+BOT_ENV = HOME / "homelab/inspect-bot/.env"
+SCENES = ["Starting Soon", "Roblox", "GTA VI", "Info Rail", "Chill", "BRB", "Ending"]
+
+
+def load_check():
+    sp = importlib.util.spec_from_file_location("stream_check", HOME / "obs-dpgs/tools/stream-check.py")
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+SC = load_check()     # helpers + the OBS client
+SC.METERS = 0         # this connection stays open and is mostly idle: no 20-a-second sound levels
+CHECK = load_check()  # the Stream Check itself, which does need them
+
+
+class Oops(Exception):
+    """A plain-words message for the phone."""
+
+
+# ---------- OBS ----------
+class Obs:
+    def __init__(self):
+        self.lock, self.o = asyncio.Lock(), None
+
+    async def req(self, t, **d):
+        async with self.lock:
+            for fresh in (False, True):   # an idle connection may have died with OBS: one retry on a new one
+                try:
+                    if fresh or self.o is None:
+                        await self.drop()
+                        o = SC.OBS()
+                        await o.connect(HTTP)
+                        self.o = o
+                    return await self.o.req(t, **d)
+                except (aiohttp.ClientError, asyncio.TimeoutError, OSError, TypeError, KeyError, ValueError):
+                    await self.drop()
+                    if fresh or t in ("StartStream", "StopStream"):   # never send these twice
+                        raise Oops("OBS isn't answering.")
+
+    async def drop(self):
+        if self.o:
+            try:
+                await self.o.ws.close()
+            except Exception:
+                pass
+        self.o = None
+
+
+OBS, HTTP = Obs(), None
+last_bytes, cache, opening = (0, 0), {}, 0
+
+
+async def cached(key, secs, fn):
+    if key not in cache or time.monotonic() - cache[key][0] > secs:
+        cache[key] = (time.monotonic(), await fn())
+    return cache[key][1]
+
+
+def game():
+    m = re.search(r"GAME\s*=\s*(\".*\")", GAME_JS.read_text())
+    return json.loads(m[1]) if m else ""
+
+
+async def picture(window):
+    """True when OBS shows the PS5 window that is open now (same test as Stream Check)."""
+    if not window:
+        return False
+    try:
+        on = json.loads(SC.KEEPER.read_text())["window"]
+    except (OSError, ValueError, KeyError):
+        return False
+    item = await OBS.req("GetSceneItemId", sceneName="Roblox", sourceName="Game Capture")
+    tr = item and await OBS.req("GetSceneItemTransform", sceneName="Roblox", sceneItemId=item["sceneItemId"])
+    return bool(tr and tr["sceneItemTransform"]["sourceWidth"]) and on == window
+
+
+async def status():
+    global last_bytes
+    window, ps5 = await asyncio.gather(cached("window", 4, SC.chiaki_window), cached("ps5", 8, lambda: asyncio.to_thread(SC.ps5_state)))
+    s = {"ps5": ps5 == "200", "window": bool(window), "obs": False, "picture": False, "live": False, "game": game(),
+         "opening": time.monotonic() - opening < 75 if opening else False, "twitch": await cached("twitch", 30, twitch_info)}
+    try:
+        st, sc = await OBS.req("GetStreamStatus"), await OBS.req("GetCurrentProgramScene")
+        s.update(obs=True, live=st["outputActive"], reconnecting=st["outputReconnecting"], secs=st["outputDuration"] // 1000,
+                 scene=sc["currentProgramSceneName"], skipped=st["outputSkippedFrames"], frames=st["outputTotalFrames"],
+                 picture=await cached("picture", 4, lambda: picture(window)), sound={})
+        now, (t0, b0) = time.monotonic(), last_bytes
+        if now - t0 > 1.5:
+            s["kbps"] = round((st["outputBytes"] - b0) * 8 / 1000 / (now - t0)) if st["outputBytes"] >= b0 and now - t0 < 20 else None
+            last_bytes, cache["kbps"] = (now, st["outputBytes"]), (now, s["kbps"])
+        else:
+            s["kbps"] = cache.get("kbps", (0, None))[1]
+        for n in ("Game", "Music"):
+            v, m = await OBS.req("GetInputVolume", inputName=n), await OBS.req("GetInputMute", inputName=n)
+            if v and m:
+                s["sound"][n] = {"level": round(v["inputVolumeMul"] ** (1 / 3) * 100), "muted": m["inputMuted"]}
+    except (Oops, TypeError, KeyError):
+        pass
+    return s
+
+
+# ---------- Twitch ----------
+def client():
+    v = dict(l.split("=", 1) for l in BOT_ENV.read_text().splitlines() if "=" in l and not l.lstrip().startswith("#"))
+    return v["TWITCH_CLIENT_ID"].strip(), v["TWITCH_CLIENT_SECRET"].strip()
+
+
+def save_token(t, uid):
+    TOKEN.parent.mkdir(parents=True, exist_ok=True)
+    tmp = TOKEN.with_suffix(".tmp")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump({"access": t["access_token"], "refresh": t["refresh_token"], "user_id": uid, "until": time.time() + t["expires_in"]}, f)
+    tmp.replace(TOKEN)
+
+
+tw_lock = asyncio.Lock()
+
+
+async def access():
+    async with tw_lock:
+        t = json.loads(TOKEN.read_text())
+        if t["until"] - time.time() < 600:
+            cid, sec = client()
+            async with HTTP.post("https://id.twitch.tv/oauth2/token", data={"client_id": cid, "client_secret": sec,
+                                 "grant_type": "refresh_token", "refresh_token": t["refresh"]}) as r:
+                if r.status in (400, 401):
+                    TOKEN.unlink()    # access was removed on Twitch: the page shows Connect again
+                    raise Oops("Twitch needs connecting again.")
+                if r.status != 200:
+                    raise Oops("Twitch isn't answering. Try again.")
+                save_token(await r.json(), t["user_id"])
+            t = json.loads(TOKEN.read_text())
+        return t["access"], t["user_id"]
+
+
+async def helix(method, path, body=None, **params):
+    tok, _ = await access()
+    try:
+        async with HTTP.request(method, "https://api.twitch.tv/helix/" + path, params=params, json=body,
+                                headers={"Client-Id": client()[0], "Authorization": f"Bearer {tok}"}) as r:
+            if r.status == 204:
+                return []
+            data = await r.json()
+            if r.status != 200:
+                raise Oops("Twitch said no: " + str(data.get("message", r.status))[:120])
+            return data["data"]
+    except (aiohttp.ClientError, asyncio.TimeoutError):
+        raise Oops("Twitch isn't answering. Try again.")
+
+
+async def twitch_info():
+    if not TOKEN.exists():
+        return {"connected": False}
+    try:
+        uid = (await access())[1]
+        ch, st = await asyncio.gather(helix("GET", "channels", broadcaster_id=uid), helix("GET", "streams", user_id=uid))
+        return {"connected": True, "title": ch[0]["title"], "category": ch[0]["game_name"], "viewers": st[0]["viewer_count"] if st else None}
+    except (Oops, aiohttp.ClientError, asyncio.TimeoutError):
+        return {"connected": TOKEN.exists(), "error": True}
+
+
+async def find_category(name):
+    if name.lower() in ("gta vi", "gta 6", "gta6"):
+        name = "Grand Theft Auto VI"
+    hit = await helix("GET", "games", name=name)
+    if not hit:
+        hit = [g for g in await helix("GET", "search/categories", query=name, first=20) if g["name"].lower() == name.lower()]
+    if not hit:
+        raise Oops(f"Twitch has no category called “{name}”. For a Roblox game, use Roblox.")
+    return hit[0]["id"]
+
+
+async def connect_wait(dc, secs, every):
+    """Polls until Shane presses Authorize on Twitch. Only his channel is accepted."""
+    cid, sec = client()
+    end = time.monotonic() + secs
+    while time.monotonic() < end:
+        await asyncio.sleep(every)
+        try:
+            async with HTTP.post("https://id.twitch.tv/oauth2/token", data={"client_id": cid, "client_secret": sec, "scopes": "channel:manage:broadcast",
+                                 "device_code": dc, "grant_type": "urn:ietf:params:oauth:grant-type:device_code"}) as r:
+                if r.status != 200:
+                    if "pending" in (await r.text()):
+                        continue
+                    connect["note"] = "Twitch didn't approve it. Press Connect to try again."
+                    return
+                t = await r.json()
+            async with HTTP.get("https://id.twitch.tv/oauth2/validate", headers={"Authorization": "OAuth " + t["access_token"]}) as r:
+                who = await r.json()
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            continue
+        if who.get("login") != CHANNEL:
+            connect["note"] = f"That was the {who.get('login')} account. Log in to Twitch as {CHANNEL} and try again."
+            return
+        save_token(t, who["user_id"])
+        cache.pop("twitch", None)
+        return
+    connect["note"] = "That link ran out. Press Connect to try again."
+
+
+connect = {}
+
+
+# ---------- actions ----------
+async def a_open(d):
+    global opening
+    if await asyncio.to_thread(SC.ps5_state) != "200":
+        raise Oops("Turn the PS5 on first, then press this again.")
+    if opening and time.monotonic() - opening < 40:
+        return
+    opening = time.monotonic()
+    # its own scope, so restarting this service never closes OBS
+    subprocess.Popen(["systemd-run", "--user", "--scope", "--collect", "--quiet", str(HOME / ".local/bin/stream-start"), "--no-ask"],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+async def a_live(d):
+    if (await OBS.req("GetStreamStatus"))["outputActive"]:
+        return
+    if not await picture(await SC.chiaki_window()):
+        raise Oops("OBS can't see the PS5 yet. Wait 10 seconds and try again.")
+    if (await OBS.req("GetCurrentProgramScene"))["currentProgramSceneName"] == "Starting Soon":   # start its countdown again
+        await OBS.req("PressInputPropertiesButton", inputName="Starting Soon graphic", propertyName="refreshnocache")
+    else:
+        await OBS.req("SetCurrentProgramScene", sceneName="Starting Soon")
+    await asyncio.sleep(1.5)
+    if await OBS.req("StartStream") is None:
+        raise Oops("OBS wouldn't start the stream. Run the check below.")
+    for _ in range(20):
+        await asyncio.sleep(0.5)
+        st = await OBS.req("GetStreamStatus")
+        if st["outputActive"] and st["outputBytes"]:
+            return
+    raise Oops("It didn't reach Twitch. Check the internet, then try again.")
+
+
+async def a_stop(d):
+    if (await OBS.req("GetStreamStatus"))["outputActive"] and await OBS.req("StopStream") is None:
+        raise Oops("OBS wouldn't stop the stream. Try again.")
+
+
+async def a_scene(d):
+    name = d.get("name")
+    if name not in SCENES + ["Instant Replay"]:
+        raise Oops("Unknown scene.")
+    if await OBS.req("SetCurrentProgramScene", sceneName=name) is None:
+        raise Oops(f"OBS has no scene called {name}.")
+
+
+async def a_sound(d):
+    if d.get("name") not in ("Game", "Music"):
+        raise Oops("Unknown sound.")
+    if "level" in d:
+        await OBS.req("SetInputVolume", inputName=d["name"], inputVolumeMul=(min(100, max(0, float(d["level"]))) / 100) ** 3)
+    if "muted" in d:
+        await OBS.req("SetInputMute", inputName=d["name"], inputMuted=bool(d["muted"]))
+
+
+async def a_info(d):
+    g, title, cat = (str(d.get(k, "")).strip() for k in ("game", "title", "category"))
+    if not g or len(g) > 60:
+        raise Oops("Type the game name first." if not g else "That game name is too long.")
+    if TOKEN.exists():     # Twitch first: if it refuses, nothing has changed
+        if not title or len(title) > 140:
+            raise Oops("Type a title first." if not title else "Twitch titles stop at 140 letters.")
+        gid = await find_category(cat or g)
+        await helix("PATCH", "channels", {"game_id": gid, "title": title}, broadcaster_id=(await access())[1])
+        cache.pop("twitch", None)
+    tmp = GAME_JS.with_suffix(".js.tmp")
+    tmp.write_text(f"window.GAME = {json.dumps(g, ensure_ascii=False)};\n")
+    tmp.replace(GAME_JS)
+
+
+async def a_connect(d):
+    if connect.get("task") and not connect["task"].done():
+        connect["task"].cancel()
+    async with HTTP.post("https://id.twitch.tv/oauth2/device", data={"client_id": client()[0], "scopes": "channel:manage:broadcast"}) as r:
+        if r.status != 200:
+            raise Oops("Twitch isn't answering. Try again.")
+        j = await r.json()
+    connect.update(note="", task=asyncio.create_task(connect_wait(j["device_code"], j["expires_in"], j["interval"])))
+    return {"url": j["verification_uri"], "code": j["user_code"]}
+
+
+async def a_check(d):
+    v = CHECK.view(*await CHECK.check())
+    return {k: v[k] for k in ("head", "sub", "fix", "look")}
+
+
+ACTIONS = {"open": a_open, "live": a_live, "stop": a_stop, "scene": a_scene, "sound": a_sound, "info": a_info, "connect": a_connect, "check": a_check}
+busy = {}
+
+
+# ---------- web ----------
+@web.middleware
+async def guard(req, handler):
+    """Only this page may give orders: right address, and a header other websites can't send."""
+    if req.host not in HOSTS or (req.method == "POST" and req.headers.get("X-Remote") != "1"):
+        raise web.HTTPForbidden()
+    r = await handler(req)
+    if req.path == "/" or req.path.startswith("/api"):
+        r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+async def do(req):
+    name = req.match_info["name"]
+    if name not in ACTIONS:
+        raise web.HTTPNotFound()
+    lock = busy.setdefault(name, asyncio.Lock())
+    if lock.locked() and name in ("open", "live", "stop", "check"):   # a double tap
+        return web.json_response({"error": "Already doing that."})
+    async with lock:
+        try:
+            out = await ACTIONS[name](await req.json())
+            return web.json_response(out or {})
+        except Oops as e:
+            return web.json_response({"error": str(e)})
+        except (aiohttp.ClientError, asyncio.TimeoutError, TypeError, KeyError, ValueError, OSError) as e:
+            print(name, type(e).__name__, flush=True)
+            return web.json_response({"error": "That didn't work. Try again."})
+
+
+async def state(req):
+    s = await status()
+    s["note"] = connect.get("note", "")
+    return web.json_response(s)
+
+
+async def shot(req):
+    import base64
+    try:
+        cur = (await OBS.req("GetCurrentProgramScene"))["currentProgramSceneName"]
+        r = await OBS.req("GetSourceScreenshot", sourceName=cur, imageFormat="jpg", imageWidth=640, imageHeight=360, imageCompressionQuality=65)
+        return web.Response(body=base64.b64decode(r["imageData"].split(",", 1)[1]), content_type="image/jpeg")
+    except (Oops, TypeError, KeyError):
+        raise web.HTTPServiceUnavailable()
+
+
+MUSIC = {"GET": {"state", "library", "search"}, "POST": {"play", "queue", "cmd"}}
+
+
+async def music(req):
+    """The Apple Music remote's own API (port 5406), passed through so the phone needs one page."""
+    name = req.match_info["name"]
+    if name not in MUSIC[req.method]:
+        raise web.HTTPNotFound()
+    try:
+        async with HTTP.request(req.method, f"http://127.0.0.1:5406/api/{name}", params=req.query,
+                                json=await req.json() if req.method == "POST" else None) as r:
+            return web.Response(status=r.status, body=await r.read(), content_type=r.content_type)
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+        raise web.HTTPServiceUnavailable()
+
+
+def file(name):
+    async def h(req):
+        return web.FileResponse(HERE / name)
+    return h
+
+
+async def manifest(req):
+    return web.json_response({"name": "Stream Remote", "short_name": "Stream", "display": "standalone", "start_url": "/", "background_color": "#0b080a",
+                              "theme_color": "#0b080a", "icons": [{"src": "/logo-256.png", "sizes": "256x256", "type": "image/png"}]})
+
+
+async def session(app):
+    global HTTP
+    HTTP = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12))
+    yield
+    await OBS.drop()
+    await HTTP.close()
+
+
+def make_app():
+    app = web.Application(middlewares=[guard])
+    app.cleanup_ctx.append(session)
+    app.add_routes([web.get("/", file("index.html")), web.get("/api/state", state), web.get("/api/shot", shot), web.post("/api/do/{name}", do),
+                    web.get("/api/music/{name}", music, allow_head=False), web.post("/api/music/{name}", music),
+                    web.get("/manifest.json", manifest)] + [web.get("/" + n, file(n)) for n in ("Oswald.ttf", "Inter-latin.woff2", "logo-256.png")])
+    return app
+
+
+if __name__ == "__main__":
+    web.run_app(make_app(), host="127.0.0.1", port=PORT, print=None)

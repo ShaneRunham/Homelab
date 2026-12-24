@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b080a">
+<title>Stream Remote</title>
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/logo-256.png"><link rel="apple-touch-icon" href="/logo-256.png">
+<style>
+@font-face{font-family:Oswald;src:url(/Oswald.ttf);font-weight:200 700}
+@font-face{font-family:Inter;src:url(/Inter-latin.woff2);font-weight:100 900}
+:root{--bg:#0b080a;--ink:#fff;--soft:#b9aab0;--line:#ffffff1c;--fill:#241a1f;--pink:#ff2d6f;--gold:#e9c46a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg);color-scheme:dark}
+body{font:16px/1.4 Inter,sans-serif;color:var(--ink);max-width:560px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));overscroll-behavior-y:contain}
+h1,h2{font-family:Oswald;font-weight:600;text-transform:uppercase;letter-spacing:.05em;line-height:1.2}
+h1{font-size:23px}h2{font-size:18px;margin-bottom:12px}
+header{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:12px}
+header img{width:34px;height:34px}
+#pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft)}
+#pill i{width:9px;height:9px;border-radius:50%;background:#6d6066}
+.live #pill{color:var(--ink)}.live #pill i{background:var(--pink)}
+#screen{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#171114;display:grid;place-items:center;color:var(--soft)}
+#screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#nums{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:14px;padding:10px 2px 0;font-variant-numeric:tabular-nums;min-height:30px}
+#nums b{color:var(--ink);font-weight:600}
+section{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+button,.btn{font:600 16px/1.2 Inter,sans-serif;color:var(--ink);background:var(--fill);border:0;border-radius:12px;min-height:52px;padding:10px 14px;touch-action:manipulation;user-select:none;-webkit-user-select:none;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;transition:transform .12s ease-out,background-color .15s}
+button:active,.btn:active{transform:scale(.97)}
+button:disabled{opacity:.4}
+:focus-visible{outline:2px solid #ffd9e2;outline-offset:2px}
+.main{background:var(--pink);color:#1a0009;width:100%;min-height:60px;font-size:18px}
+.end{background:none;box-shadow:inset 0 0 0 1.5px var(--pink);color:#ff9dbb;width:100%}
+#act{margin-top:12px}
+.steps{list-style:none;padding:0;margin-bottom:14px}
+.steps li{display:flex;gap:12px;align-items:center;padding:7px 2px;color:var(--soft)}
+.steps li::before{content:"";width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px #6d6066;flex:none}
+.steps li.ok{color:var(--ink)}.steps li.ok::before{background:var(--gold);box-shadow:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .on{background:var(--gold);color:#241900}
+.snd{display:grid;grid-template-columns:58px 1fr 92px;gap:12px;align-items:center;margin-bottom:10px;font-weight:600}
+.snd button{min-height:46px;padding:8px}
+.snd .off{background:var(--gold);color:#241900}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:46px;background:none;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--v,0%),#3a2c32 var(--v,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#3a2c32}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--gold)}
+label{display:block;font-size:14px;color:var(--soft);margin-bottom:12px}
+input[type=text]{display:block;width:100%;margin-top:5px;font:16px Inter,sans-serif;color:var(--ink);background:var(--fill);border:0;border-radius:10px;min-height:50px;padding:10px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.chips button{min-height:44px;font-size:15px;border-radius:22px;padding:8px 16px}
+.wide{width:100%}.hint{color:var(--soft);font-size:15px;margin-bottom:12px}
+#result{margin-top:14px}#result p{padding:9px 0;color:var(--soft)}#result b{display:block;color:var(--ink)}
+#about{width:100%;justify-content:space-between;text-align:left;gap:14px;margin-top:10px}#about span:first-child{min-width:0}#about b,#about small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#about small{color:var(--soft);font-weight:400;font-size:14px;margin-top:3px}.ch{color:var(--gold);flex:none}
+#check{margin-top:10px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:#fff;color:#1b1216;font-weight:600;border-radius:12px;padding:15px 18px;transform:translateY(160%);transition:transform .22s cubic-bezier(.2,.8,.2,1);z-index:2}
+#toast.up{transform:none}
+dialog{border:0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));background:#1a1216;color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:20px 20px 0 0}
+dialog::backdrop{background:#000a}
+dialog p{color:var(--soft);margin:6px 0 18px;overflow-wrap:anywhere}dialog button{width:100%;margin-top:10px}
+#np{display:flex;gap:14px;align-items:center;min-height:60px}#np div,.song div{min-width:0}#np img{width:60px;height:60px;border-radius:8px;object-fit:cover}
+#np b,#np small,.song b,.song small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#np small,.song small{color:var(--soft);font-size:14px;font-weight:400}
+#ctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px;margin:14px 0 8px}#ctl svg{width:26px;height:26px;fill:currentColor}#pp{background:var(--gold);color:#241900}
+.two{grid-template-columns:112px 1fr}
+#lib{height:92dvh;max-height:none;padding:0;overflow-y:auto;overscroll-behavior:contain}#libtop{position:sticky;top:0;background:#1a1216;padding:16px 18px 2px;z-index:1}
+.row{display:flex;align-items:center;justify-content:space-between}.row h2{margin:0}dialog .row button,dialog .chips button,dialog .song{width:auto;margin:0}
+#lib .chips{margin:12px 0}#lib .chips .on{background:var(--gold);color:#241900}
+dialog #list .song{width:100%;background:none;border-radius:0;justify-content:flex-start;text-align:left;gap:12px;padding:8px 18px;min-height:64px;content-visibility:auto;contain-intrinsic-size:64px}
+.song img{width:48px;height:48px;border-radius:7px;background:var(--fill);flex:none;object-fit:cover}#list p{margin:24px 18px}
+@media(min-width:900px) and (orientation:landscape){
+body{max-width:none;height:100dvh;padding:calc(12px + env(safe-area-inset-top)) 24px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,1.25fr) minmax(300px,1fr);gap:28px}
+main>*{min-height:0;overflow-y:auto;scrollbar-width:none}
+section,#mid{border:0;margin:0;padding:0}#mid{display:flex;flex-direction:column}
+#scenes{flex:1;grid-auto-rows:1fr;gap:12px}#scenes button{font-size:20px;border-radius:16px;min-height:64px}
+#right section+section{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+dialog{margin:auto;border-radius:20px}#lib{height:86dvh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><img src="/logo-256.png" alt=""><h1>Stream Remote</h1><div id="pill" role="status"><i></i><span>Connecting</span></div></header>
+<main>
+<div id="left">
+<div id="screen"><span id="blank">OBS is closed</span><img id="shot" alt="What viewers see" hidden></div>
+<div id="nums"></div>
+<div id="act">
+  <ul class="steps" id="steps"><li id="s-ps5">PS5 is on</li><li id="s-window">PS5 window open on the PC</li><li id="s-obs">OBS open</li><li id="s-picture">OBS can see the PS5</li></ul>
+  <button class="main" id="open">Get everything ready</button>
+  <button class="main" id="golive" hidden>Go live</button>
+  <button class="end" id="finish" hidden>End stream</button>
+</div>
+  <button id="about"><span><b id="a1"></b><small id="a2"></small></span><span class="ch">Change</span></button>
+  <button class="wide" id="check">Check everything</button>
+</div>
+<section id="mid"><h2>Scenes</h2><div class="grid" id="scenes"></div></section>
+<div id="right">
+<section id="hear"><h2>What viewers hear</h2><div id="sound"></div></section>
+<section><h2>Music</h2>
+  <div id="np"><img id="art" alt="" hidden><div><b id="song">Nothing playing</b><small id="artist"></small></div></div>
+  <div id="ctl"><button id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9 12z"/></svg></button><button id="pp" aria-label="Play"><svg viewBox="0 0 24 24"><path id="ppi" d="M7 4v16l13-8z"/></svg></button><button id="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l10-7z"/></svg></button></div>
+  <div class="snd two"><span>Player volume</span><input type="range" id="pvol" min="0" max="100" aria-label="Player volume"></div>
+  <button class="wide" id="pick">Choose music</button>
+</section>
+</div>
+</main>
+<dialog id="infod"><div class="row" style="margin-bottom:14px"><h2>Title and category</h2><button id="infox">Close</button></div>
+  <div id="noconn" hidden><p class="hint" id="note">Connect Twitch once so this page can change your title and category.</p><button class="wide" id="connect" style="margin-bottom:18px">Connect Twitch</button></div>
+  <div class="chips" id="chips"></div>
+  <form id="info">
+    <label>Game name on the stream<input type="text" id="game" maxlength="60" autocomplete="off"></label>
+    <div id="twfields"><label>Twitch title<input type="text" id="title" maxlength="140" autocomplete="off"></label>
+    <label>Twitch category<input type="text" id="category" maxlength="80" autocomplete="off"></label></div>
+    <button class="wide" id="save">Save</button>
+  </form>
+</dialog>
+<dialog id="resd"><div id="result"></div><button id="resx">Close</button></dialog>
+<dialog id="sheet"><h2 id="sh"></h2><p id="sp"></p><div id="sb"></div></dialog>
+<dialog id="lib"><div id="libtop"><div class="row"><h2>Choose music</h2><button id="libx">Close</button></div>
+  <input type="text" id="q" placeholder="Search" aria-label="Search music" autocomplete="off" enterkeyhint="search">
+  <div class="chips" id="tabs"></div></div><div id="list"></div></dialog>
+<div id="toast" role="alert"></div>
+<script>
+const $=i=>document.getElementById(i),SC=["Starting Soon","Roblox","GTA VI","Info Rail","Chill","BRB","Ending"];
+const NAME={"Info Rail":"Game + info","BRB":"Be right back"};
+const PRE=[["Quiet Riders","Quiet Riders with DPGS","Roblox"],["GTA VI","GTA VI with DPGS","Grand Theft Auto VI"],["Roblox","Roblox with DPGS","Roblox"]];
+let codeNote="",S={},edited=false,held={},toastT;
+function el(t,x,f){const e=document.createElement(t);e.textContent=x;if(f)e.onclick=f;return e}
+function toast(m){$("toast").textContent=m;$("toast").classList.add("up");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("up"),4500)}
+async function act(name,d={}){
+  try{const r=await fetch("/api/do/"+name,{method:"POST",headers:{"X-Remote":"1","Content-Type":"application/json"},body:JSON.stringify(d)});
+    const j=await r.json();if(j.error)toast(j.error);refresh();return j}
+  catch{toast("Can't reach the PC. Is Tailscale on?");return{error:1}}}
+async function press(b,busy,fn){const t=b.textContent;b.disabled=true;b.textContent=busy;try{return await fn()}finally{b.textContent=t;b.disabled=false;draw()}}
+function sheet(h,p,btns){$("sh").textContent=h;$("sp").textContent=p;$("sb").replaceChildren(...btns.map(([t,c,f])=>{const b=el("button",t,()=>{$("sheet").close();f&&f()});b.className=c;return b}));$("sheet").showModal()}
+$("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").close()};
+const clock=s=>`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,0)}:${String(s%60).padStart(2,0)}`;
+SC.forEach(n=>{const b=el("button",NAME[n]||n,()=>act("scene",{name:n}));b.dataset.s=n;$("scenes").append(b)});
+const rp=el("button","Instant replay",()=>act("scene",{name:"Instant Replay"}));rp.id="replay";$("scenes").append(rp);
+["Game","Music"].forEach(n=>{
+  const w=el("div","");w.className="snd";const r=el("input","");r.type="range";r.min=0;r.max=100;r.setAttribute("aria-label",n+" volume");
+  let last=0;const send=()=>act("sound",{name:n,level:+r.value});
+  r.oninput=()=>{held[n]=Date.now();r.style.setProperty("--v",r.value+"%");if(Date.now()-last>150){last=Date.now();send()}};r.onchange=()=>{held[n]=Date.now();send()};
+  const m=el("button","Mute",()=>act("sound",{name:n,muted:!S.sound[n].muted}));
+  w.append(el("span",n),r,m);w.r=r;w.m=m;w.id="snd"+n;$("sound").append(w)});
+PRE.forEach(p=>$("chips").append(el("button",p[0],()=>{[$("game").value,$("title").value,$("category").value]=p;edited=true})));
+["game","title","category"].forEach(i=>$(i).oninput=()=>edited=true);
+$("info").onsubmit=async e=>{e.preventDefault();document.activeElement.blur();const j=await press($("save"),"Saving",()=>act("info",{game:$("game").value,title:$("title").value,category:$("category").value}));if(!j.error){edited=false;$("infod").close();toast(S.twitch.connected?"Saved. Twitch is updated.":"Saved.")}};
+$("open").onclick=()=>act("open");
+$("golive").onclick=()=>{const t=S.twitch;sheet("Go live now?",t.title?`Title: ${t.title}. Category: ${t.category||"none"}.`:`Viewers will see ${S.game}. Check your title in the Twitch app.`,
+  [["Go live","main",async()=>{const j=await press($("golive"),"Going live",()=>act("live"));if(!j.error)toast("You're live, on Starting Soon.")}],["Not yet",""]])};
+$("finish").onclick=()=>sheet("End stream?","Show the Ending screen first to say goodbye, then come back here to stop.",
+  [["Show Ending screen","",()=>act("scene",{name:"Ending"})],["Stop streaming now","main",async()=>{const j=await press($("finish"),"Stopping",()=>act("stop"));if(!j.error)toast("Stream ended.")}],["Keep streaming",""]]);
+$("connect").onclick=async()=>{const w=window.open("","_blank");const j=await act("connect");if(j.code)codeNote=`Press Authorize on the page that opened. Or on your phone: twitch.tv/activate, code ${j.code}.`;if(j.url){if(w)w.location=j.url;else location=j.url}else if(w)w.close()};
+$("check").onclick=()=>press($("check"),"Checking",async()=>{const j=await act("check");if(j.error)return;
+  $("result").replaceChildren(el("h2",j.head),...[...j.fix,...j.look].map(x=>{const p=el("p",x.text);p.prepend(el("b",x.title));return p}));$("resd").showModal()});$("resx").onclick=()=>$("resd").close();
+$("about").onclick=()=>{edited=false;draw();$("infod").showModal()};$("infox").onclick=()=>{edited=false;$("infod").close()};
+function draw(){
+  const ready=S.ps5&&S.window&&S.obs&&S.picture,t=S.twitch||{};
+  document.body.classList.toggle("live",!!S.live);
+  $("pill").lastChild.textContent=S.live?(S.reconnecting?"Reconnecting":"Live "+clock(S.secs)):"Off air";
+  ["ps5","window","obs","picture"].forEach(k=>$("s-"+k).classList.toggle("ok",!!S[k]));
+  $("steps").hidden=S.live||ready;$("open").hidden=S.live||ready;$("golive").hidden=S.live||!ready;$("finish").hidden=!S.live;
+  $("open").disabled=!!S.opening;$("open").textContent=S.opening?"Opening, about 30 seconds":"Get everything ready";
+  document.body.classList.toggle("noobs",!S.obs);document.querySelectorAll("#scenes button,#sound button,#sound input").forEach(b=>b.disabled=!S.obs);$("blank").hidden=!!S.obs;if(!S.obs)$("shot").hidden=true;
+  $("nums").replaceChildren();
+  if(S.obs){const n=(l,v)=>{const s=el("span",l+" ");s.append(el("b",v));$("nums").append(s)};
+    n("On screen",NAME[S.scene]||S.scene);
+    if(S.live){if(t.viewers!=null)n("Viewers",t.viewers);n("Dropped",S.frames?(100*S.skipped/S.frames).toFixed(1)+"%":"0%");if(S.kbps)n("Mbps",(S.kbps/1000).toFixed(1))}}
+  document.querySelectorAll("[data-s]").forEach(b=>{const on=b.dataset.s===S.scene;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  rp.disabled=!S.live;$("a1").textContent=t.title||S.game||"";$("a2").textContent=t.connected?(t.category||"No category"):"Twitch not connected yet";rp.textContent="Instant replay";
+  for(const n in S.sound||{}){const w=$("snd"+n),x=S.sound[n];if(Date.now()-(held[n]||0)>2500){w.r.value=x.level;w.r.style.setProperty("--v",x.level+"%")}
+    w.m.textContent=x.muted?"Muted":"Mute";w.m.classList.toggle("off",x.muted);w.m.setAttribute("aria-label",(x.muted?"Unmute ":"Mute ")+n)}
+  $("noconn").hidden=!!t.connected;$("twfields").hidden=!t.connected;if(S.note||codeNote)$("note").textContent=S.note||codeNote;
+  if(!edited){$("game").value=S.game||"";if(t.title!=null){$("title").value=t.title;$("category").value=t.category}}
+}
+// ---------- music ----------
+let M={},kind="songs",lib={},volAt=0,qT;
+const KIND={songs:["My songs","song"],playlists:["Playlists","playlist"],albums:["Albums","album"],all:["All Apple Music","song"]};
+const art=(u,w)=>(u||"").replace("{w}",w).replace("{h}",w);
+async function mus(p,b){const r=await fetch("/api/music/"+p,b&&{method:"POST",headers:{"X-Remote":"1","Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw 0;return r.json()}
+async function tick(){if(document.hidden)return;let up=true;try{M=await mus("state")}catch{M={};up=false}
+  $("song").textContent=M.title||(up?"Nothing playing":"Music isn't open on the PC");$("artist").textContent=M.artist||"";
+  $("art").hidden=!M.art;if(M.art&&$("art").dataset.u!==M.art){$("art").dataset.u=M.art;$("art").src=art(M.art,120)}
+  $("ppi").setAttribute("d",M.playing?"M6 4h4v16H6zM14 4h4v16h-4z":"M7 4v16l13-8z");$("pp").setAttribute("aria-label",M.playing?"Pause":"Play");
+  ["prev","pp","next","pick","pvol"].forEach(i=>$(i).disabled=!up);
+  if(Date.now()-volAt>2500){const v=Math.round((M.vol||0)*100);$("pvol").value=v;$("pvol").style.setProperty("--v",v+"%")}}
+const mcmd=async(cmd,value)=>{try{await mus("cmd",{cmd,value})}catch{toast("Music didn't answer. Try again.")}tick()};
+$("pp").onclick=()=>M.title?mcmd(M.playing?"pause":"play"):$("pick").click();$("next").onclick=()=>mcmd("next");$("prev").onclick=()=>mcmd("prev");
+let volBusy=false,volNext=null;async function setVol(){if(volBusy||volNext==null)return;volBusy=true;const v=volNext;volNext=null;try{await mus("cmd",{cmd:"volume",value:v})}catch{}volBusy=false;setVol()}
+$("pvol").oninput=e=>{volAt=Date.now();e.target.style.setProperty("--v",e.target.value+"%");volNext=e.target.value/100;setVol()};
+Object.entries(KIND).forEach(([k,[t]])=>{const b=el("button",t,()=>open_(k));b.dataset.k=k;$("tabs").append(b)});
+$("pick").onclick=()=>{$("lib").showModal();open_(kind)};$("libx").onclick=()=>$("lib").close();
+async function open_(k){kind=k;$("tabs").childNodes.forEach(b=>b.classList.toggle("on",b.dataset.k===k));list();
+  if(k==="all"||lib[k])return;lib[k]=[];
+  try{for(let o=0,more=true;more;o+=100){const d=await mus(`library?type=${k}&offset=${o}`);lib[k].push(...d.items);more=d.next;if(kind===k)list(!more)}}
+  catch{lib[k]=null;if(kind===k)say("Music didn't answer. Close this and try again.")}}
+const say=t=>$("list").replaceChildren(el("p",t));
+const rows=a=>$("list").replaceChildren(...a.slice(0,300).map(x=>{const b=el("button","",()=>playIt(x)),i=el("img",""),d=el("div","");b.className="song";i.loading="lazy";i.alt="";if(x.art)i.src=art(x.art,96);else i.hidden=true;d.append(el("b",x.name),el("small",x.artist));b.append(i,d);return b}));
+async function list(done=true){const q=$("q").value.trim().toLowerCase();
+  if(kind==="all"){if(!q)return say("Type a song or artist to search all of Apple Music.");say("Searching");
+    try{const r=await mus("search?q="+encodeURIComponent(q));if(kind==="all"&&q===$("q").value.trim().toLowerCase())r.length?rows(r):say("No songs found.")}catch{say("Music didn't answer. Try again.")}return}
+  const a=(lib[kind]||[]).filter(x=>(x.name+" "+x.artist+" "+(x.album||"")).toLowerCase().includes(q));
+  a.length?rows(a):say(lib[kind]&&lib[kind].length&&done?"Nothing found. Try All Apple Music.":"Loading")}
+$("q").oninput=()=>{clearTimeout(qT);qT=setTimeout(list,kind==="all"?450:120)};
+async function playIt(x){try{await mus("play",{kind:KIND[kind][1],id:x.id});$("lib").close();toast("Playing "+x.name)}catch{toast("That one wouldn't play. Try another.")}tick()}
+tick();setInterval(tick,3000);
+let going=false;
+async function refresh(){if(going||document.hidden)return;going=true;
+  try{const r=await fetch("/api/state");if(!r.ok)throw 0;S=await r.json();draw()}catch{document.body.classList.remove("live");$("pill").lastChild.textContent="PC not reachable"}finally{going=false}}
+async function shot(){if(document.hidden||!S.obs)return;const i=new Image();i.onload=()=>{$("shot").src=i.src;$("shot").hidden=false};i.src="/api/shot?"+Date.now()}
+// a deck stays awake while it's on show
+let wl;async function awake(){try{if(!document.hidden&&(!wl||wl.released))wl=await navigator.wakeLock.request("screen")}catch{}}
+awake();document.addEventListener("click",awake);document.addEventListener("visibilitychange",awake);
+refresh().then(shot);setInterval(refresh,2000);setInterval(shot,2500);document.addEventListener("visibilitychange",()=>{refresh().then(shot);tick()});
+</script>
+</body>
+</html>

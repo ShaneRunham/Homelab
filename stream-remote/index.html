@@ -219,7 +219,7 @@ function draw(){
   $("pill").lastChild.textContent=S.live?(S.reconnecting?"Reconnecting":"Live "+clock(S.secs)):"Off air";
   ["ps5","window","obs","picture"].forEach(k=>$("s-"+k).classList.toggle("ok",!!S[k]));
   $("steps").hidden=$("open").hidden=S.live||ready;$("golive").hidden=$("calm").hidden=S.live||!ready;$("finish").hidden=$("nums").hidden=!S.live;
-  if(!$("open").dataset.busy){$("open").disabled=!!S.opening;$("open").textContent=S.opening?"Opening, about 30 seconds":"Get everything ready"}
+  if(!$("open").dataset.busy){$("open").disabled=!!S.opening;$("open").textContent=S.opening?"Opening, up to a minute":"Get everything ready"}
   document.querySelectorAll("#scenes button,#sound button").forEach(b=>b.disabled=!S.obs);document.querySelectorAll("#sound .fader").forEach(f=>f.setAttribute("aria-disabled",!S.obs));
   $("blank").hidden=!!S.obs;if(!S.obs)$("shot").hidden=true;
   if(S.live)$("nums").replaceChildren(...[["Viewers",t.viewers??"–"],["Dropped",S.frames?(100*S.skipped/S.frames).toFixed(1)+"%":"0%"],["Upload Mbps",S.kbps?(S.kbps/1000).toFixed(1):"–"]].map(([l,v])=>{const m=el("div","");m.className="mini";m.append(el("b",v),l);return m}));
@@ -264,7 +264,7 @@ async function playIt(x){try{await mus("play",{kind:KIND[kind][1],id:x.id});$("l
 tick();setInterval(tick,3000);
 let going=false;
 async function refresh(){if(going||document.hidden)return;going=true;
-  try{const r=await fetch("/api/state");if(!r.ok)throw 0;S=await r.json();draw()}catch{document.body.classList.remove("live");$("pill").lastChild.textContent="PC not reachable"}finally{going=false}}
+  try{const r=await fetch("/api/state");if(!r.ok)throw 0;S=await r.json();draw();if(S.problem)toast(S.problem)}catch{document.body.classList.remove("live");$("pill").lastChild.textContent="PC not reachable"}finally{going=false}}
 async function shot(){if(document.hidden||!S.obs)return;const i=new Image();i.onload=()=>{$("shot").src=i.src;$("shot").hidden=false};i.src="/api/shot?"+Date.now()}
 // a deck stays awake while it's on show
 let wl;async function awake(){try{if(!document.hidden&&(!wl||wl.released))wl=await navigator.wakeLock.request("screen")}catch{}}

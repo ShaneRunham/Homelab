@@ -67,7 +67,7 @@ class Obs:
 
 
 OBS, HTTP = Obs(), None
-last_bytes, cache, opening = (0, 0), {}, 0
+last_bytes, cache, opening = (0, 0), {}, None   # opening = the task behind "Get everything ready"
 
 
 async def cached(key, secs, fn):
@@ -81,9 +81,14 @@ def game():
     return json.loads(m[1]) if m else ""
 
 
+async def connected():
+    """chiaki-ng opens its sound only once the PS5 is really streaming; its window appears before that (a loading circle)."""
+    return 'application.name = "chiaki-ng"' in (await SC.sh("pactl", "list", "sink-inputs"))[1]
+
+
 async def picture(window):
-    """True when OBS shows the PS5 window that is open now (same test as Stream Check)."""
-    if not window:
+    """True when OBS shows the PS5 window that is open now (same test as Stream Check) and the PS5 is streaming to it."""
+    if not window or not await connected():
         return False
     try:
         on = json.loads(SC.KEEPER.read_text())["window"]
@@ -98,7 +103,7 @@ async def status():
     global last_bytes
     window, ps5 = await asyncio.gather(cached("window", 4, SC.chiaki_window), cached("ps5", 8, lambda: asyncio.to_thread(SC.ps5_state)))
     s = {"ps5": ps5 == "200", "window": bool(window), "obs": False, "picture": False, "live": False, "game": game(),
-         "opening": time.monotonic() - opening < 75 if opening else False, "twitch": await cached("twitch", 30, twitch_info)}
+         "opening": bool(opening and not opening.done()), "twitch": await cached("twitch", 30, twitch_info)}
     try:
         st, sc = await OBS.req("GetStreamStatus"), await OBS.req("GetCurrentProgramScene")
         s.update(obs=True, live=st["outputActive"], reconnecting=st["outputReconnecting"], secs=st["outputDuration"] // 1000,
@@ -222,16 +227,41 @@ connect = {}
 
 
 # ---------- actions ----------
-async def a_open(d):
-    global opening
-    if await asyncio.to_thread(SC.ps5_state) != "200":
-        raise Oops("Turn the PS5 on first, then press this again.")
-    if opening and time.monotonic() - opening < 40:
-        return
-    opening = time.monotonic()
+def launch():
     # its own scope, so restarting this service never closes OBS
     subprocess.Popen(["systemd-run", "--user", "--scope", "--collect", "--quiet", str(HOME / ".local/bin/stream-start"), "--no-ask"],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+async def get_ready():
+    """A PS5 that has just been switched on refuses the first connection and chiaki-ng closes: start it again, up to 4 goes."""
+    connect["note2"] = ""
+    for go in range(4):
+        launch()
+        await asyncio.sleep(8)
+        for _ in range(35):
+            if await connected():
+                for _ in range(20):    # OBS picks the new window up on its own (capture-keeper)
+                    if await picture(await SC.chiaki_window()):
+                        return
+                    await asyncio.sleep(1.5)
+                connect["note2"] = "The PS5 is connected but OBS can't see it. Wait a moment, then tap Check."
+                return
+            if (await SC.sh("pgrep", "-x", "chiaki"))[0] != 0:
+                break
+            await asyncio.sleep(2)
+        print("PS5 didn't connect, try", go + 1, flush=True)
+        await asyncio.sleep(4)
+    connect["note2"] = "The PS5 won't connect. Restart the PS5, then try again."
+
+
+async def a_open(d):
+    global opening
+    if opening and not opening.done():
+        return
+    if await asyncio.to_thread(SC.ps5_state) != "200":
+        raise Oops("Turn the PS5 on first. If you just did, give it 30 seconds.")
+    opening = asyncio.create_task(get_ready())
 
 
 async def a_live(d):
@@ -356,7 +386,7 @@ async def do(req):
 
 async def state(req):
     s = await status()
-    s["note"] = connect.get("note", "")
+    s["note"], s["problem"] = connect.get("note", ""), connect.pop("note2", "")   # a problem is shown once
     return web.json_response(s)
 
 

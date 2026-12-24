@@ -3,7 +3,7 @@
 Opens the PS5 window + OBS, goes live, switches scenes, replay, sound, music, Twitch title/category, ends the stream.
 Listens on 127.0.0.1 only; `tailscale serve` publishes it to the tailnet. Twitch uses its own token (scope
 channel:manage:broadcast, approved from the phone, kept in ~/.config/stream-remote/), separate from the chat bot's on OVH."""
-import asyncio, base64, collections, contextlib, importlib.util, itertools, json, os, random, re, signal, subprocess, time
+import asyncio, base64, collections, contextlib, importlib.util, itertools, json, os, random, re, signal, struct, subprocess, time
 from pathlib import Path
 
 import aiohttp
@@ -508,7 +508,7 @@ async def state(req):
 class Feed:
     """The moving preview: one grabber shared by every open page, on its own OBS connection so the buttons never wait for it.
     Runs only while a page is watching."""
-    FPS = 30
+    FPS = 60
 
     def __init__(self):
         self.viewers, self.task, self.new, self.jpg, self.n = 0, None, asyncio.Condition(), b"", 0
@@ -518,10 +518,11 @@ class Feed:
         try:
             for i in itertools.count():
                 try:
-                    if i % 5 == 0:
+                    if i % 10 == 0:
                         scene = (await obs.req("GetCurrentProgramScene"))["currentProgramSceneName"]
-                    r = await obs.req("GetSourceScreenshot", sourceName=scene, imageFormat="jpg", imageWidth=960, imageHeight=540, imageCompressionQuality=60)
-                    self.jpg = base64.b64decode(r["imageData"].split(",", 1)[1])
+                    at = time.monotonic() * 1000
+                    r = await obs.req("GetSourceScreenshot", sourceName=scene, imageFormat="jpg", imageWidth=960, imageHeight=540, imageCompressionQuality=45)
+                    self.jpg = struct.pack("<d", at) + base64.b64decode(r["imageData"].split(",", 1)[1])   # when it was taken, so the page can space frames evenly
                     self.n += 1
                     async with self.new:
                         self.new.notify_all()
@@ -532,13 +533,35 @@ class Feed:
         finally:
             await obs.drop()
 
+    async def meters(self):
+        """How loud Game and Music are for viewers (after slider, mute and filters), 20 times a second, as OBS's own meters show it."""
+        while True:
+            o = CHECK.OBS()
+            try:
+                await o.connect(HTTP)
+                first = True
+                async for m in o.ws:
+                    d = json.loads(m.data)["d"]
+                    if d.get("eventType") != "InputVolumeMeters":
+                        continue
+                    if not first:   # the first reading is garbage
+                        await tell_pages({"vu": {i["inputName"]: max((c[1] for c in i["inputLevelsMul"]), default=0)
+                                                 for i in d["eventData"]["inputs"] if i["inputName"] in ("Game", "Music")}})
+                    first = False
+            except (aiohttp.ClientError, asyncio.TimeoutError, OSError, TypeError, KeyError, ValueError):
+                pass
+            finally:
+                if hasattr(o, "ws"):
+                    await o.ws.close()
+            await asyncio.sleep(2)   # OBS closed or still starting
+
     async def video(self, req):
-        """A websocket of JPEGs. The page answers each one; at most 3 are on their way, so slow Wi-Fi drops frames instead of lagging."""
+        """A websocket of JPEGs. The page answers each one; at most 6 are on their way, so slow Wi-Fi drops frames instead of lagging."""
         if req.headers.get("Origin", "").split("//")[-1] not in HOSTS:
             raise web.HTTPForbidden()
         ws = web.WebSocketResponse(heartbeat=10, compress=False)
         await ws.prepare(req)
-        room = asyncio.Semaphore(3)
+        room = asyncio.Semaphore(6)
 
         async def send():
             seen = 0
@@ -551,7 +574,7 @@ class Feed:
 
         self.viewers += 1
         if self.viewers == 1:
-            self.task = asyncio.create_task(self.grab())
+            self.task = asyncio.gather(self.grab(), self.meters())
         sender = asyncio.create_task(send())
         await ws.send_json({"all": list(CHAT)})
         OPEN.add(ws)

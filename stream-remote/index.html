@@ -67,6 +67,9 @@ section{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}sectio
 #replay svg{position:absolute;top:12px;left:13px}
 /* sound: drag anywhere on it; it moves with the finger and never jumps */
 .snd{display:grid;grid-template-columns:1fr 60px;gap:10px;margin-bottom:10px}
+/* live level viewers hear, -60 to 0 dB like OBS: green fine, gold loud, red too loud; the tick is the latest peak */
+.vu{position:relative;height:9px;margin:-3px 2px 0;border-radius:5px;overflow:hidden;background:linear-gradient(90deg,#3fbf7f 0 66%,#f0c65a 68% 84%,#ff3b5c 86%)}
+.vu i{position:absolute;inset:0;background:rgba(24,17,20,.8);transform-origin:right}.vu b{position:absolute;inset:0;border-left:3px solid #fff;opacity:0}
 .fader{position:relative;height:60px;border-radius:18px;overflow:hidden;background:var(--tonal);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .35s var(--spring)}
 .fader i{position:absolute;inset:0;background:rgba(255,217,226,.32);transform:translateX(calc(var(--v,0)*1% - 100%));transition:background-color .15s}
 .fader.drag{transition:none}.fader.drag i{background:rgba(255,217,226,.44)}
@@ -205,7 +208,7 @@ const SPK="M4 9v6h4l5 4.5v-15L8 9z",ON=SPK+"M15.5 8.5a5 5 0 0 1 0 7l1.3 1.3a6.8 
 ["Game","Music"].forEach(n=>{
   const w=el("div",""),f=fader(n,n,v=>fetch("/api/do/sound",{method:"POST",headers:{"X-Remote":"1"},body:JSON.stringify({name:n,level:v})}));w.className="snd";
   const m=el("button","",()=>{const x=S.sound&&S.sound[n];if(!x)return;x.muted=!x.muted;draw();act("sound",{name:n,muted:x.muted})});m.innerHTML='<svg viewBox="0 0 24 24"><path/></svg>';
-  w.append(f,m);w.f=f;w.m=m;w.id="snd"+n;$("sound").append(w)});
+  const g=el("div","");g.className="vu";g.setAttribute("aria-hidden","true");g.append(el("i",""),el("b",""));w.append(f,m,g);w.vu=g;w.f=f;w.m=m;w.id="snd"+n;$("sound").append(w)});
 PRE.forEach(p=>$("chips").append(el("button",p[0],()=>{[$("game").value,$("title").value,$("category").value]=p;edited=true})));
 ["game","title","category"].forEach(i=>$(i).oninput=()=>edited=true);
 $("info").onsubmit=async e=>{e.preventDefault();document.activeElement.blur();const j=await press($("save"),"Saving",()=>act("info",{game:$("game").value,title:$("title").value,category:$("category").value}));if(!j.error){edited=false;$("infod").close();toast(S.twitch.connected?"Saved. Twitch is updated.":"Saved.")}};
@@ -282,14 +285,26 @@ function line(x){const p=el("p",""),n=el("b",x.name);n.style.color=`color-mix(in
 function chat(m){const c=$("chat"),low=c.scrollHeight-c.scrollTop-c.clientHeight<40;if(m.all)c.replaceChildren(...m.all.map(line));else{c.append(line(m.add));if(c.children.length>80)c.firstChild.remove()}if(low||m.all)c.scrollTop=c.scrollHeight}
 new ResizeObserver(()=>$("chat").scrollTop=$("chat").scrollHeight).observe($("chat"));
 // moving preview: JPEG frames over a websocket, each one answered so the PC never sends faster than we can draw
-let vid,newest;
+let vid,queue=[],lag=1e15,vu={Game:{db:-60,hold:-60,at:0},Music:{db:-60,hold:-60,at:0}};
 function watch(){
   if(document.hidden){vid?.close();return}
   if(vid&&vid.readyState<2)return;
-  const w=vid=new WebSocket(location.origin.replace("http","ws")+"/api/video");w.binaryType="blob";
-  w.onmessage=async e=>{if(typeof e.data==="string")return chat(JSON.parse(e.data));try{const b=await createImageBitmap(e.data);newest?.close();if(!newest)requestAnimationFrame(paint);newest=b}catch{}if(w.readyState===1)w.send("")}
+  lag=1e15;const w=vid=new WebSocket(location.origin.replace("http","ws")+"/api/video");w.binaryType="arraybuffer";
+  w.onmessage=async e=>{if(typeof e.data==="string"){const m=JSON.parse(e.data);return m.vu?hear(m.vu):chat(m)}
+    const t=new DataView(e.data).getFloat64(0,true);lag=Math.min(lag+.05,performance.now()-t);   // the quickest trip lately; the rest wait up to 50 ms so frames land evenly
+    try{queue.push({at:t+lag+50,b:await createImageBitmap(new Blob([new Uint8Array(e.data,8)]))});queue.sort((a,b)=>a.at-b.at);while(queue.length>10)queue.shift().b.close()}catch{}
+    if(w.readyState===1)w.send("")}
 }
-function paint(){$("shot").getContext("2d",{alpha:false}).drawImage(newest,0,0);newest.close();newest=null;if(S.obs)$("shot").hidden=false}
+function hear(v){for(const n in v)if(vu[n]){const db=Math.max(-60,20*Math.log10(v[n]||1e-9)),x=vu[n];if(db>x.db)x.db=db;if(db>=x.hold){x.hold=db;x.at=performance.now()}}}
+let last=0;
+function tickFrame(now){
+  let f;while(queue.length&&queue[0].at<=now){f?.b.close();f=queue.shift()}
+  if(f){$("shot").getContext("2d",{alpha:false}).drawImage(f.b,0,0);f.b.close();if(S.obs)$("shot").hidden=false}
+  const fall=Math.min(.1,(now-last)/1000)*24;last=now;
+  for(const n in vu){const x=vu[n],m=$("snd"+n).vu;x.db=Math.max(-60,x.db-fall);if(now-x.at>1500)x.hold=Math.max(x.db,x.hold-fall);
+    m.firstChild.style.transform=`scaleX(${-x.db/60})`;m.lastChild.style.transform=`translateX(${(x.hold+60)/60*100}%)`;m.lastChild.style.opacity=x.hold>-59?1:0}
+  requestAnimationFrame(tickFrame)}
+requestAnimationFrame(tickFrame);
 setInterval(watch,1500);watch();
 // a deck stays awake while it's on show
 let wl;async function awake(){try{if(!document.hidden&&(!wl||wl.released))wl=await navigator.wakeLock.request("screen")}catch{}}

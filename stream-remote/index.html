@@ -79,8 +79,9 @@ section{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}sectio
 #ctl svg{width:34px;height:34px}#ctl #pp svg{width:46px;height:46px}
 #pvolbox{margin-bottom:12px}
 /* pop-ups grow out of the button that opened them */
-dialog{border:0;padding:22px;margin:auto;width:calc(100% - 24px);max-width:540px;max-height:calc(100dvh - 24px);color:var(--ink);border-radius:26px;background:rgba(38,27,33,.8);backdrop-filter:blur(30px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 40px 80px -20px #000;transform-origin:var(--ox,50%) var(--oy,50%);opacity:0;transform:scale(.9);transition:transform .38s var(--spring),opacity .18s,overlay .38s allow-discrete,display .38s allow-discrete}
+dialog{border:0;padding:22px;margin:auto;width:calc(100% - 24px);max-width:540px;max-height:calc(100dvh - 24px);color:var(--ink);border-radius:26px;background:#231a1f;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 40px 80px -20px #000;transform-origin:var(--ox,50%) var(--oy,50%);opacity:0;transform:scale(.9);transition:transform .38s var(--spring),opacity .18s,overlay .38s allow-discrete,display .38s allow-discrete}
 dialog[open]{opacity:1;transform:none}@starting-style{dialog[open]{opacity:0;transform:scale(.9)}}
+dialog,main{will-change:transform}
 dialog::backdrop{background:rgba(5,3,4,.62);opacity:0;transition:opacity .25s,overlay .38s allow-discrete,display .38s allow-discrete}
 dialog[open]::backdrop{opacity:1}@starting-style{dialog[open]::backdrop{opacity:0}}
 dialog p{color:var(--soft);overflow-wrap:anywhere}
@@ -111,7 +112,6 @@ section{border:0;margin:0;padding:0}#mid>h2{display:none}
 #tunes{border-top:1px solid var(--line);margin-top:12px;padding-top:18px;flex:1;display:flex;flex-direction:column}#ctl{flex:1}}
 @media(min-width:900px) and (orientation:landscape) and (max-height:690px){section>h2{margin-bottom:10px}#np img{width:64px;height:64px}.fader,.snd button{height:52px;min-height:52px}#ctl{margin:4px 0}#ctl button{min-height:52px}#tunes{padding-top:12px;margin-top:4px}#act button{min-height:54px}#left{gap:10px}.steps li{padding:3px 2px}#screen{max-height:36dvh;width:100%}}
 @media(prefers-reduced-motion:reduce){*,::backdrop{transition-property:opacity!important}button:active{transform:none}dialog,#toast{transform:none!important}}
-@media(prefers-reduced-transparency:reduce){dialog{background:#261b21;backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--soft:#fff;--tonal:#3b2a32;--line:#fff8}}
 </style>
 </head>
@@ -246,13 +246,14 @@ async function tick(){if(document.hidden)return;let up=true;try{M=await mus("sta
 const mcmd=async(cmd,value)=>{try{await mus("cmd",{cmd,value})}catch{toast("Music didn't answer. Try again.")}tick()};
 $("pp").onclick=()=>M.title?(M.playing=!M.playing,icon(),mcmd(M.playing?"play":"pause")):$("pick").click();$("next").onclick=()=>mcmd("next");$("prev").onclick=()=>mcmd("prev");
 Object.entries(KIND).forEach(([k,[t]])=>{const b=el("button",t,()=>open_(k));b.dataset.k=k;$("tabs").append(b)});
-$("pick").onclick=()=>{show($("lib"),$("pick"));open_(kind)};$("libx").onclick=()=>$("lib").close();
+$("pick").onclick=()=>{show($("lib"),$("pick"));setTimeout(()=>open_(kind),60)};$("libx").onclick=()=>$("lib").close();
 async function open_(k){kind=k;$("tabs").childNodes.forEach(b=>b.classList.toggle("on",b.dataset.k===k));list();
   if(k==="all"||lib[k])return;lib[k]=[];
-  try{for(let o=0,more=true;more;o+=100){const d=await mus(`library?type=${k}&offset=${o}`);lib[k].push(...d.items);more=d.next;if(kind===k)list(!more)}}
+  try{for(let o=0,more=true;more;o+=100){const d=await mus(`library?type=${k}&offset=${o}`);lib[k].push(...d.items);more=d.next;if(kind===k&&(o<300||!more))list(!more)}}
   catch{lib[k]=null;if(kind===k)say("Music didn't answer. Close this and try again.")}}
 const say=t=>$("list").replaceChildren(el("p",t));
-const rows=a=>$("list").replaceChildren(...a.slice(0,300).map(x=>{const b=el("button","",()=>playIt(x)),i=el("img",""),d=el("div","");b.className="song";i.loading="lazy";i.alt="";if(x.art)i.src=art(x.art,96);else i.hidden=true;d.append(el("b",x.name),el("small",x.artist));b.append(i,d);return b}));
+let rowsT;const rows=a=>{clearTimeout(rowsT);$("list").replaceChildren(...a.slice(0,24).map(row));if(a.length>24)rowsT=setTimeout(()=>$("list").append(...a.slice(24,300).map(row)),450)};   // the first screenful now, the rest once the pop-up has landed
+const row=x=>{const b=el("button","",()=>playIt(x)),i=el("img",""),d=el("div","");b.className="song";i.loading="lazy";i.alt="";if(x.art)i.src=art(x.art,96);else i.hidden=true;d.append(el("b",x.name),el("small",x.artist));b.append(i,d);return b};
 async function list(done=true){const q=$("q").value.trim().toLowerCase();
   if(kind==="all"){if(!q)return say("Type a song or artist to search all of Apple Music.");say("Searching");
     try{const r=await mus("search?q="+encodeURIComponent(q));if(kind==="all"&&q===$("q").value.trim().toLowerCase())r.length?rows(r):say("No songs found.")}catch{say("Music didn't answer. Try again.")}return}

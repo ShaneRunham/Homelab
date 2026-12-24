@@ -303,7 +303,20 @@ async def a_connect(d):
 
 
 async def a_check(d):
-    v = CHECK.view(*await CHECK.check())
+    live, groups = await CHECK.check()
+    try:
+        ending = (await OBS.req("GetCurrentProgramScene"))["currentProgramSceneName"] == "Ending"
+    except (Oops, TypeError):
+        ending = False
+
+    def skip(c, title, text):   # Go live switches to Starting Soon, and leaving Ending brings the sound back
+        return (title == "Scenes" and c == CHECK.LOOK) or (ending and "muted" in text)
+
+    def here(text):             # the fixes in Stream Check are written for the PC
+        text = text.replace("Open “OBS + PS5 (stream start)” from the app menu.", "Tap Get everything ready.")
+        text = text.replace("Open Stream Game from the app menu and type it in.", "Tap Change and type it in.")
+        return re.sub(r"Click the speaker icon next to (\w+) in OBS\.", r"Tap the speaker next to \1.", text).replace("press Check again", "tap Check again")
+    v = CHECK.view(live, [(g, [(c, t, here(x)) for c, t, x in rows if not skip(c, t, x)]) for g, rows in groups])
     return {k: v[k] for k in ("head", "sub", "fix", "look")}
 
 
@@ -386,7 +399,7 @@ def file(name):
 
 
 async def manifest(req):
-    return web.json_response({"name": "Stream Remote", "short_name": "Stream", "display": "standalone", "start_url": "/", "background_color": "#0b080a",
+    return web.json_response({"name": "Stream Remote", "short_name": "Stream", "display": "fullscreen", "start_url": "/", "background_color": "#0b080a",
                               "theme_color": "#0b080a", "icons": [{"src": "/logo-256.png", "sizes": "256x256", "type": "image/png"}]})
 
 

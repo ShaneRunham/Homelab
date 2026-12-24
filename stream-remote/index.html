@@ -41,15 +41,18 @@ header button{min-height:44px;padding:6px 18px}header h1{margin-right:auto}#pill
 #about span:first-child{min-width:0}#about b,#about small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #about b{font-size:18px;letter-spacing:-.01em}#about small{color:var(--soft);font-weight:500;font-size:15px;margin-top:3px}.ch{color:var(--on);flex:none}
 #info1{flex:1;border-top:1px solid var(--line);padding-top:16px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end}#steps,#calm{margin-bottom:auto}
-#nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.mini{text-align:center;color:var(--soft);font-size:14px}
-.mini b{display:block;font:600 34px/1 Oswald;color:var(--gold);font-variant-numeric:tabular-nums;padding:11px 2px;margin-bottom:7px;border-radius:9px;border:2px solid transparent;background:radial-gradient(120% 90% at 50% 0%,#241b20,#100b0e) padding-box,var(--plate) border-box}
+@media(max-width:899px){#chat{max-height:240px;min-height:120px!important}}#talk:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#nums{display:flex;gap:18px;align-items:baseline;color:var(--soft);font-size:14px}#nums b{color:var(--ink);font-variant-numeric:tabular-nums}
+#nums span:first-child{margin-right:auto;font-size:16px}#nums span:first-child b{font:600 24px/1 Oswald;color:var(--gold);margin-right:2px}
+#chat{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+#say input:focus-visible{outline-offset:-2px}#chat{-webkit-mask:linear-gradient(#0000,#000 18px);mask:linear-gradient(#0000,#000 18px)}#chat p{padding:2px 0}#chat img{height:22px;vertical-align:-5px}#chat:empty::before{content:"No messages yet";color:var(--soft)}
+#say{display:flex;gap:8px}#say input{flex:1;min-width:0;margin:0}#say input,#say button{min-height:48px}#say[hidden]{display:none}
 #calm b{font-size:18px}#calm p{color:var(--soft);margin-top:4px}
 .steps{list-style:none;padding:0}.steps li{display:flex;gap:12px;align-items:center;padding:6px 2px;color:var(--soft)}
 .steps li::before{content:"";width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px #84737a;flex:none}
 .steps li.ok{color:var(--ink)}.steps li.ok::before{background:var(--gold);box-shadow:none}
 #act{display:flex;gap:10px}#act button{min-height:62px;border-radius:31px}#act .big{flex:1;font-size:18px}
-#check{flex:none}
+#check{flex:none}header #act button{min-height:44px;border-radius:22px;font-size:16px;padding:6px 18px}header #check{order:-1}
 .end{box-shadow:inset 0 0 0 2px var(--pink);background:rgba(255,45,111,.12)}
 /* scenes: real pictures, gold plate frame on the one viewers see */
 section{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}section>h2{margin-bottom:14px}
@@ -102,7 +105,7 @@ input::placeholder{color:var(--soft)}
 #toast{position:fixed;inset:auto 16px calc(20px + env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:min(520px,calc(100% - 32px));border:0;background:#fff;color:#1b1216;font-weight:600;border-radius:22px;padding:14px 22px;opacity:0;transform:translateY(24px);transition:transform .35s var(--spring),opacity .18s,overlay .35s allow-discrete,display .35s allow-discrete}
 #toast:popover-open{opacity:1;transform:none}@starting-style{#toast:popover-open{opacity:0;transform:translateY(24px)}}
 @media(min-width:900px) and (orientation:landscape){
-html{height:100%}body{max-width:1700px;height:100%;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));display:flex;flex-direction:column}
+html{height:100%}#info1{overflow:hidden}body{max-width:1700px;height:100%;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));display:flex;flex-direction:column}
 #toast{inset:calc(8px + env(safe-area-inset-top)) 16px auto;transform:translateY(-24px)}@starting-style{#toast:popover-open{transform:translateY(-24px)}}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.25fr) minmax(0,.92fr);gap:28px;transition:transform .38s var(--spring)}
 body:has(dialog[open]) main{transform:scale(.985)}
@@ -110,7 +113,7 @@ main>*{min-height:0}#right{overflow-y:auto;scrollbar-width:none;display:flex;fle
 section{border:0;margin:0;padding:0}#mid>h2{display:none}
 #mid{display:flex}#scenes{flex:1;grid-auto-rows:minmax(0,1fr)}#scenes button{min-height:0}
 #tunes{border-top:1px solid var(--line);margin-top:12px;padding-top:18px;flex:1;display:flex;flex-direction:column}#ctl{flex:1}}
-@media(min-width:900px) and (orientation:landscape) and (max-height:690px){section>h2{margin-bottom:10px}#np img{width:64px;height:64px}.fader,.snd button{height:52px;min-height:52px}#ctl{margin:4px 0}#ctl button{min-height:52px}#tunes{padding-top:12px;margin-top:4px}#act button{min-height:54px}#left{gap:10px}.steps li{padding:3px 2px}#screen{max-height:36dvh;width:100%}}
+@media(min-width:900px) and (orientation:landscape) and (max-height:690px){section>h2{margin-bottom:10px}#np img{width:64px;height:64px}.fader,.snd button{height:52px;min-height:52px}#ctl{margin:4px 0}#ctl button{min-height:52px}#tunes{padding-top:12px;margin-top:4px}#left #act button{min-height:54px}#left{gap:10px}.steps li{padding:3px 2px}#screen{max-height:36dvh;width:100%}}
 @media(prefers-reduced-motion:reduce){*,::backdrop{transition-property:opacity!important}button:active{transform:none}dialog,#toast{transform:none!important}}
 @media(prefers-contrast:more){:root{--soft:#fff;--tonal:#3b2a32;--line:#fff8}}
 </style>
@@ -122,9 +125,11 @@ section{border:0;margin:0;padding:0}#mid>h2{display:none}
   <div id="screen"><span id="blank">OBS is closed</span><canvas id="shot" width="960" height="540" role="img" aria-label="What viewers see" hidden></canvas></div>
   <button id="about" aria-label="Change title and category"><span><b id="a1"></b><small id="a2"></small></span><span class="ch">Change</span></button>
   <div id="info1">
-    <div id="nums" hidden></div>
+    <div id="talk" hidden><div id="nums"></div><div id="chat" role="log" aria-label="Twitch chat"></div>
+      <form id="say"><input type="text" id="msg" maxlength="500" placeholder="Say something in chat" aria-label="Chat message" autocomplete="off" enterkeyhint="send"><button>Send</button></form></div>
     <div id="calm" hidden><b>Ready when you are</b><p>The PS5 picture is in OBS. Going live starts on Starting Soon.</p></div>
     <ul class="steps" id="steps"><li id="s-ps5">PS5 is on</li><li id="s-window">PS5 window open on the PC</li><li id="s-obs">OBS open</li><li id="s-picture">OBS can see the PS5</li></ul>
+    <div id="cc" hidden><button class="wide" id="cchat">Turn on typing in chat</button><p class="hint" id="cnote"></p></div>
   </div>
   <div id="act">
     <button class="main big" id="open">Get everything ready</button>
@@ -212,7 +217,8 @@ $("finish").onclick=()=>sheet($("finish"),"End stream?",S.scene==="Ending"?"This
 const AND=a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a.at(-1):a[0];
 $("close").onclick=()=>sheet($("close"),"Close apps on the PC?",`This closes ${AND(S.apps)}. The PS5 stays on.`,
   [["Close them","main",async()=>{const j=await press($("close"),"Closing",()=>act("close"));if(!j.error)toast("Everything is closed.")}],["Keep them open",""]]);
-$("connect").onclick=async()=>{const w=window.open("","_blank");const j=await act("connect");if(j.code)codeNote=`Press Authorize on the page that opened. Or on your phone: twitch.tv/activate, code ${j.code}.`;if(j.url){if(w)w.location=j.url;else location=j.url}else if(w)w.close()};
+$("cchat").onclick=$("connect").onclick=async()=>{const w=window.open("","_blank");const j=await act("connect");if(j.code)codeNote=`Press Authorize on the page that opened. Or on your phone: twitch.tv/activate, code ${j.code}.`;if(j.url){if(w)w.location=j.url;else location=j.url}else if(w)w.close()};
+$("say").onsubmit=async e=>{e.preventDefault();const b=$("say").lastElementChild,v=$("msg").value.trim();if(!v||b.disabled)return;const j=await press(b,"Send",()=>act("say",{text:v}));if(!j.error&&$("msg").value.trim()===v)$("msg").value=""};
 $("check").onclick=()=>press($("check"),"Checking",async()=>{const j=await act("check");if(j.error)return;
   $("result").replaceChildren(el("h2",j.head),...(j.fix.length+j.look.length?[]:[el("p",j.sub)]),...[...j.fix,...j.look].map(x=>{const p=el("p",x.text);p.prepend(el("b",x.title));return p}));show($("resd"),$("check"))});$("resx").onclick=()=>$("resd").close();
 $("about").onclick=()=>{edited=false;draw();show($("infod"),$("about"))};$("infox").onclick=()=>{edited=false;$("infod").close()};
@@ -221,12 +227,13 @@ function draw(){
   document.body.classList.toggle("live",!!S.live);document.body.classList.toggle("obs",!!S.obs);
   $("pill").lastChild.textContent=S.live?(S.reconnecting?"Reconnecting":"Live "+clock(S.secs)):"Off air";
   ["ps5","window","obs","picture"].forEach(k=>$("s-"+k).classList.toggle("ok",!!S[k]));
-  $("steps").hidden=$("open").hidden=S.live||ready;$("golive").hidden=$("calm").hidden=S.live||!ready;$("finish").hidden=$("nums").hidden=!S.live;
+  $("steps").hidden=$("open").hidden=S.live||ready;$("golive").hidden=$("calm").hidden=S.live||!ready;$("finish").hidden=$("talk").hidden=!S.live;$("cc").hidden=!t.connected||!!t.chat;$("say").hidden=!t.chat;$("cnote").textContent=S.note||codeNote;
+  const up=S.live&&innerWidth>=900,home=up?$("pill").parentNode:$("left");if($("act").parentNode!==home)up?home.insertBefore($("act"),$("pill")):home.append($("act"));   // live: the buttons sit by the timer, chat gets their space
   $("close").hidden=S.live||!(S.apps||[]).length;
   if(!$("open").dataset.busy){$("open").disabled=!!S.opening;$("open").textContent=S.opening?"Opening, up to a minute":"Get everything ready"}
   document.querySelectorAll("#scenes button,#sound button").forEach(b=>b.disabled=!S.obs);document.querySelectorAll("#sound .fader").forEach(f=>f.setAttribute("aria-disabled",!S.obs));
   $("blank").hidden=!!S.obs;if(!S.obs)$("shot").hidden=true;
-  if(S.live)$("nums").replaceChildren(...[["Viewers",t.viewers??"–"],["Dropped",S.frames?(100*S.skipped/S.frames).toFixed(1)+"%":"0%"],["Upload Mbps",S.kbps?(S.kbps/1000).toFixed(1):"–"]].map(([l,v])=>{const m=el("div","");m.className="mini";m.append(el("b",v),l);return m}));
+  if(S.live)$("nums").replaceChildren(...[[t.viewers??"–",t.viewers===1?" viewer":" viewers"],[S.frames?(100*S.skipped/S.frames).toFixed(1)+"%":"0%"," dropped"],[S.kbps?(S.kbps/1000).toFixed(1):"–"," Mbps"]].map(([v,l])=>{const m=el("span","");m.append(el("b",v),l);return m}));
   if(want&&(want.n===S.scene||Date.now()>want.t))want=null;const cur=want?want.n:S.scene;
   document.querySelectorAll("[data-s]").forEach(b=>{const on=!!S.obs&&b.dataset.s===cur;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   rp.disabled=!S.live;rp.querySelector("em").textContent=S.live?"Playing":"When live";$("a1").textContent=t.title||S.game||"No title";$("a2").textContent=t.connected?(t.category||"No category"):"Twitch not connected yet";
@@ -269,13 +276,18 @@ tick();setInterval(tick,3000);
 let going=false;
 async function refresh(){if(going||document.hidden)return;going=true;
   try{const r=await fetch("/api/state");if(!r.ok)throw 0;S=await r.json();draw();if(S.problem)toast(S.problem)}catch{document.body.classList.remove("live");$("pill").lastChild.textContent="PC not reachable"}finally{going=false}}
+// chat arrives on the same websocket as the preview; it follows the newest message unless you've scrolled up
+function line(x){const p=el("p",""),n=el("b",x.name);n.style.color=`color-mix(in oklab,${/^#[0-9a-f]{6}$/i.test(x.color)?x.color:"#ff8fb0"} 60%,#fff)`;
+  p.append(n," ",...x.parts.map(a=>{if(typeof a==="string")return a;const i=new Image();i.src=`https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(a.e)}/default/dark/2.0`;i.alt=a.t;return i}));return p}
+function chat(m){const c=$("chat"),low=c.scrollHeight-c.scrollTop-c.clientHeight<40;if(m.all)c.replaceChildren(...m.all.map(line));else{c.append(line(m.add));if(c.children.length>80)c.firstChild.remove()}if(low||m.all)c.scrollTop=c.scrollHeight}
+new ResizeObserver(()=>$("chat").scrollTop=$("chat").scrollHeight).observe($("chat"));
 // moving preview: JPEG frames over a websocket, each one answered so the PC never sends faster than we can draw
 let vid,newest;
 function watch(){
   if(document.hidden){vid?.close();return}
   if(vid&&vid.readyState<2)return;
   const w=vid=new WebSocket(location.origin.replace("http","ws")+"/api/video");w.binaryType="blob";
-  w.onmessage=async e=>{try{const b=await createImageBitmap(e.data);newest?.close();if(!newest)requestAnimationFrame(paint);newest=b}catch{}if(w.readyState===1)w.send("")}
+  w.onmessage=async e=>{if(typeof e.data==="string")return chat(JSON.parse(e.data));try{const b=await createImageBitmap(e.data);newest?.close();if(!newest)requestAnimationFrame(paint);newest=b}catch{}if(w.readyState===1)w.send("")}
 }
 function paint(){$("shot").getContext("2d",{alpha:false}).drawImage(newest,0,0);newest.close();newest=null;if(S.obs)$("shot").hidden=false}
 setInterval(watch,1500);watch();

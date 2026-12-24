@@ -3,7 +3,7 @@
 Opens the PS5 window + OBS, goes live, switches scenes, replay, sound, music, Twitch title/category, ends the stream.
 Listens on 127.0.0.1 only; `tailscale serve` publishes it to the tailnet. Twitch uses its own token (scope
 channel:manage:broadcast, approved from the phone, kept in ~/.config/stream-remote/), separate from the chat bot's on OVH."""
-import asyncio, base64, contextlib, importlib.util, itertools, json, os, re, signal, subprocess, time
+import asyncio, base64, collections, contextlib, importlib.util, itertools, json, os, random, re, signal, subprocess, time
 from pathlib import Path
 
 import aiohttp
@@ -12,6 +12,7 @@ from aiohttp import web
 HOME, HERE = Path.home(), Path(__file__).resolve().parent
 PORT, HOSTS = 5410, {"fedora.tailnet.ts.net:8451", "127.0.0.1:5410"}
 CHANNEL = "shanerunhamofficial"
+SCOPES = "channel:manage:broadcast user:write:chat"
 GAME_JS = HOME / "obs-dpgs/game.js"
 TOKEN = HOME / ".config/stream-remote/twitch.json"
 BOT_ENV = HOME / "homelab/inspect-bot/.env"
@@ -141,7 +142,7 @@ def save_token(t, uid):
     TOKEN.parent.mkdir(parents=True, exist_ok=True)
     tmp = TOKEN.with_suffix(".tmp")
     with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-        json.dump({"access": t["access_token"], "refresh": t["refresh_token"], "user_id": uid, "until": time.time() + t["expires_in"]}, f)
+        json.dump({"access": t["access_token"], "refresh": t["refresh_token"], "user_id": uid, "until": time.time() + t["expires_in"], "scope": t.get("scope", [])}, f)
     tmp.replace(TOKEN)
 
 
@@ -183,12 +184,13 @@ async def helix(method, path, body=None, **params):
 async def twitch_info():
     if not TOKEN.exists():
         return {"connected": False}
+    chat = "user:write:chat" in json.loads(TOKEN.read_text()).get("scope", [])   # connected before chat was added: ask once more
     try:
         uid = (await access())[1]
         ch, st = await asyncio.gather(helix("GET", "channels", broadcaster_id=uid), helix("GET", "streams", user_id=uid))
-        return {"connected": True, "title": ch[0]["title"], "category": ch[0]["game_name"], "viewers": st[0]["viewer_count"] if st else None}
+        return {"connected": True, "chat": chat, "title": ch[0]["title"], "category": ch[0]["game_name"], "viewers": st[0]["viewer_count"] if st else None}
     except (Oops, aiohttp.ClientError, asyncio.TimeoutError):
-        return {"connected": TOKEN.exists(), "error": True}
+        return {"connected": TOKEN.exists(), "chat": chat, "error": True}
 
 
 async def find_category(name):
@@ -209,7 +211,7 @@ async def connect_wait(dc, secs, every):
     while time.monotonic() < end:
         await asyncio.sleep(every)
         try:
-            async with HTTP.post("https://id.twitch.tv/oauth2/token", data={"client_id": cid, "client_secret": sec, "scopes": "channel:manage:broadcast",
+            async with HTTP.post("https://id.twitch.tv/oauth2/token", data={"client_id": cid, "client_secret": sec, "scopes": SCOPES,
                                  "device_code": dc, "grant_type": "urn:ietf:params:oauth:grant-type:device_code"}) as r:
                 if r.status != 200:
                     if "pending" in (await r.text()):
@@ -233,7 +235,67 @@ async def connect_wait(dc, secs, every):
 connect = {}
 
 
+# ---------- chat ----------
+CHAT = collections.deque(maxlen=80)   # {id, uid, name, color, parts: [text or {"e": emote id}]}
+
+
+def chat_line(line):
+    """One line from Twitch chat into CHAT. Returns what the open pages need: one message, or everything after a delete."""
+    m = re.match(r"@(\S+) :(\S+) (PRIVMSG|CLEARMSG|CLEARCHAT) #\S+(?: :(.*))?$", line)
+    if not m:
+        return None
+    tags, kind, text = dict(t.partition("=")[::2] for t in m[1].split(";")), m[3], m[4] or ""
+    if kind != "PRIVMSG":     # a moderator removed a message, or banned someone, or cleared the chat
+        key, val = ("id", tags.get("target-msg-id")) if kind == "CLEARMSG" else ("uid", tags.get("target-user-id"))
+        keep = [x for x in CHAT if val and x[key] != val]
+        CHAT.clear()
+        CHAT.extend(keep)
+        return {"all": keep}
+    if text.startswith("\x01ACTION "):
+        text = text[8:].rstrip("\x01")
+    spots = sorted((int(a), int(b), e.split(":")[0]) for e in tags.get("emotes", "").split("/") if e for a, b in [r.split("-") for r in e.split(":")[1].split(",")])
+    parts, at = [], 0
+    for a, b, e in spots:
+        parts += [text[at:a], {"e": e, "t": text[a:b + 1]}]
+        at = b + 1
+    CHAT.append({"id": tags.get("id"), "uid": tags.get("user-id"), "name": tags.get("display-name") or m[2].split("!")[0],
+                 "color": tags.get("color", ""), "parts": [p for p in parts + [text[at:]] if p]})
+    return {"add": CHAT[-1]}
+
+
+async def tell_pages(msg):
+    await asyncio.gather(*(asyncio.wait_for(ws.send_json(msg), 3) for ws in list(OPEN)), return_exceptions=True)
+
+
+async def read_chat():
+    """Reads the channel's public chat, no login needed. Always on, so the page has the last messages when it opens."""
+    while True:
+        try:
+            async with HTTP.ws_connect("wss://irc-ws.chat.twitch.tv:443") as ws:
+                for x in ("CAP REQ :twitch.tv/tags twitch.tv/commands", f"NICK justinfan{random.randint(10000, 89999)}", f"JOIN #{CHANNEL}"):
+                    await ws.send_str(x)
+                while (m := await ws.receive(timeout=600)).type == aiohttp.WSMsgType.TEXT:   # Twitch pings every 5 minutes
+                    for line in m.data.split("\r\n"):
+                        if line.startswith("PING"):
+                            await ws.send_str("PONG :tmi.twitch.tv")
+                        elif msg := chat_line(line):
+                            await tell_pages(msg)
+        except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError, IndexError) as e:
+            print("chat:", type(e).__name__, flush=True)
+        await asyncio.sleep(5)
+
+
 # ---------- actions ----------
+async def a_say(d):
+    text = " ".join(str(d.get("text", "")).split())
+    if not text or len(text) > 500:
+        raise Oops("Type something first." if not text else "Twitch messages stop at 500 letters.")
+    uid = (await access())[1]
+    r = (await helix("POST", "chat/messages", {"broadcaster_id": uid, "sender_id": uid, "message": text}))[0]
+    if not r["is_sent"]:
+        raise Oops("Twitch didn't post that: " + str((r.get("drop_reason") or {}).get("message", "no reason given"))[:120])
+
+
 def launch():
     # its own scope, so restarting this service never closes OBS
     subprocess.Popen(["systemd-run", "--user", "--scope", "--collect", "--quiet", str(HOME / ".local/bin/stream-start"), "--no-ask"],
@@ -377,7 +439,7 @@ async def a_info(d):
 async def a_connect(d):
     if connect.get("task") and not connect["task"].done():
         connect["task"].cancel()
-    async with HTTP.post("https://id.twitch.tv/oauth2/device", data={"client_id": client()[0], "scopes": "channel:manage:broadcast"}) as r:
+    async with HTTP.post("https://id.twitch.tv/oauth2/device", data={"client_id": client()[0], "scopes": SCOPES}) as r:
         if r.status != 200:
             raise Oops("Twitch isn't answering. Try again.")
         j = await r.json()
@@ -403,7 +465,7 @@ async def a_check(d):
     return {k: v[k] for k in ("head", "sub", "fix", "look")}
 
 
-ACTIONS = {"open": a_open, "close": a_close, "live": a_live, "stop": a_stop, "scene": a_scene, "sound": a_sound, "info": a_info, "connect": a_connect, "check": a_check}
+ACTIONS = {"open": a_open, "close": a_close, "live": a_live, "stop": a_stop, "scene": a_scene, "sound": a_sound, "info": a_info, "connect": a_connect, "say": a_say, "check": a_check}
 busy = {}
 
 
@@ -491,6 +553,7 @@ class Feed:
         if self.viewers == 1:
             self.task = asyncio.create_task(self.grab())
         sender = asyncio.create_task(send())
+        await ws.send_json({"all": list(CHAT)})
         OPEN.add(ws)
         try:
             async for _ in ws:
@@ -548,7 +611,9 @@ async def manifest(req):
 async def session(app):
     global HTTP
     HTTP = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12))
+    chat = asyncio.create_task(read_chat())
     yield
+    chat.cancel()
     await OBS.drop()
     await HTTP.close()
 

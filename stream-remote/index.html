@@ -36,7 +36,7 @@ header img{width:36px;height:36px}
 /* left: what viewers see, and the one big button */
 #left{display:flex;flex-direction:column;gap:14px}
 #screen{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#151013;display:grid;place-items:center;color:var(--soft);box-shadow:0 18px 40px -18px #000;flex:none}
-#screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#screen canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #about{display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;background:none;border-radius:12px;padding:4px 2px;color:var(--ink)}
 #about span:first-child{min-width:0}#about b,#about small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #about b{font-size:18px;letter-spacing:-.01em}#about small{color:var(--soft);font-weight:500;font-size:15px;margin-top:3px}.ch{color:var(--on);flex:none}
@@ -60,7 +60,7 @@ section{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}sectio
 #scenes button::after{content:"";position:absolute;inset:0;border-radius:16px;border:3px solid transparent;background:var(--plate) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);opacity:0;transition:opacity .15s}
 #scenes .on::after{opacity:1}#scenes .on img{opacity:1}
 #scenes span{position:absolute;left:15px;right:15px;bottom:12px;text-align:left;font-size:18px;letter-spacing:-.01em}
-#scenes em{position:absolute;right:14px;top:12px;font:600 14px Inter;background:rgba(11,8,10,.78);border-radius:12px;padding:3px 10px;color:var(--gold);opacity:0}#scenes .on em,#replay:disabled em{opacity:1}#replay:disabled{opacity:1}#replay:disabled img{opacity:.25}#replay:disabled em{color:var(--soft)}#replay:disabled svg{opacity:.5}
+#scenes em{position:absolute;right:14px;top:12px;font:600 14px Inter;background:rgba(11,8,10,.78);border-radius:12px;padding:3px 10px;color:var(--gold);opacity:0}#scenes .on em,#replay:disabled em{opacity:1}#replay:disabled{opacity:1;color:var(--soft)}#replay:disabled img{opacity:.25}#replay:disabled em{color:var(--soft)}#replay:disabled svg{opacity:.5}
 #replay svg{position:absolute;top:12px;left:13px}
 /* sound: drag anywhere on it; it moves with the finger and never jumps */
 .snd{display:grid;grid-template-columns:1fr 60px;gap:10px;margin-bottom:10px}
@@ -102,7 +102,7 @@ input::placeholder{color:var(--soft)}
 #toast{position:fixed;inset:auto 16px calc(20px + env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:min(520px,calc(100% - 32px));border:0;background:#fff;color:#1b1216;font-weight:600;border-radius:22px;padding:14px 22px;opacity:0;transform:translateY(24px);transition:transform .35s var(--spring),opacity .18s,overlay .35s allow-discrete,display .35s allow-discrete}
 #toast:popover-open{opacity:1;transform:none}@starting-style{#toast:popover-open{opacity:0;transform:translateY(24px)}}
 @media(min-width:900px) and (orientation:landscape){
-body{max-width:1700px;height:100dvh;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));display:flex;flex-direction:column}
+html{height:100%}body{max-width:1700px;height:100%;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));display:flex;flex-direction:column}
 #toast{inset:calc(8px + env(safe-area-inset-top)) 16px auto;transform:translateY(-24px)}@starting-style{#toast:popover-open{transform:translateY(-24px)}}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.25fr) minmax(0,.92fr);gap:28px;transition:transform .38s var(--spring)}
 body:has(dialog[open]) main{transform:scale(.985)}
@@ -119,7 +119,7 @@ section{border:0;margin:0;padding:0}#mid>h2{display:none}
 <header><img src="/logo-256.png" alt=""><h1>Stream Remote</h1><div id="pill" role="status"><i></i><span>Connecting</span></div></header>
 <main>
 <div id="left">
-  <div id="screen"><span id="blank">OBS is closed</span><img id="shot" alt="What viewers see" hidden></div>
+  <div id="screen"><span id="blank">OBS is closed</span><canvas id="shot" width="960" height="540" role="img" aria-label="What viewers see" hidden></canvas></div>
   <button id="about" aria-label="Change title and category"><span><b id="a1"></b><small id="a2"></small></span><span class="ch">Change</span></button>
   <div id="info1">
     <div id="nums" hidden></div>
@@ -180,7 +180,7 @@ document.querySelectorAll("dialog").forEach(d=>d.onclick=e=>{if(e.target!==d)ret
 const clock=s=>`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,0)}:${String(s%60).padStart(2,0)}`;
 // a tap shows at once; the PC's answer confirms it or puts it back
 let want=null;
-async function go(n){buzz(12);want={n,t:Date.now()+3000};draw();const r=await act("scene",{name:n});if(r.error)want=null;draw();setTimeout(shot,300);setTimeout(shot,1100)}
+async function go(n){buzz(12);want={n,t:Date.now()+3000};draw();const r=await act("scene",{name:n});if(r.error)want=null;draw()}
 [...SC,"Instant Replay"].forEach(n=>{const b=el("button","",()=>go(n)),i=el("img",""),s=el("span",NAME[n]||(n==="Instant Replay"?"Instant replay":n));i.src=`/art/${ART[n]}.webp`;i.alt="";s.append(el("em",n==="Instant Replay"?"When live":"On now"));b.dataset.s=n;b.append(i,s,s.lastChild);$("scenes").append(b)});
 const rp=document.querySelector('[data-s="Instant Replay"]');rp.id="replay";rp.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.5L6.5 6.5 12 11.5V7.5a5.5 5.5 0 1 1-5.5 5.5H4a8 8 0 1 0 8-8z"/></svg>');
 function fader(name,label,send){
@@ -265,11 +265,20 @@ tick();setInterval(tick,3000);
 let going=false;
 async function refresh(){if(going||document.hidden)return;going=true;
   try{const r=await fetch("/api/state");if(!r.ok)throw 0;S=await r.json();draw();if(S.problem)toast(S.problem)}catch{document.body.classList.remove("live");$("pill").lastChild.textContent="PC not reachable"}finally{going=false}}
-async function shot(){if(document.hidden||!S.obs)return;const i=new Image();i.onload=()=>{$("shot").src=i.src;$("shot").hidden=false};i.src="/api/shot?"+Date.now()}
+// moving preview: JPEG frames over a websocket, each one answered so the PC never sends faster than we can draw
+let vid,newest;
+function watch(){
+  if(document.hidden){vid?.close();return}
+  if(vid&&vid.readyState<2)return;
+  const w=vid=new WebSocket(location.origin.replace("http","ws")+"/api/video");w.binaryType="blob";
+  w.onmessage=async e=>{try{const b=await createImageBitmap(e.data);newest?.close();if(!newest)requestAnimationFrame(paint);newest=b}catch{}if(w.readyState===1)w.send("")}
+}
+function paint(){$("shot").getContext("2d",{alpha:false}).drawImage(newest,0,0);newest.close();newest=null;if(S.obs)$("shot").hidden=false}
+setInterval(watch,1500);watch();
 // a deck stays awake while it's on show
 let wl;async function awake(){try{if(!document.hidden&&(!wl||wl.released))wl=await navigator.wakeLock.request("screen")}catch{}}
 awake();document.addEventListener("click",awake);document.addEventListener("visibilitychange",awake);
-refresh().then(shot);setInterval(refresh,2000);setInterval(shot,2500);document.addEventListener("visibilitychange",()=>{refresh().then(shot);tick()});
+refresh();setInterval(refresh,2000);document.addEventListener("visibilitychange",()=>{watch();refresh();tick()});
 </script>
 </body>
 </html>

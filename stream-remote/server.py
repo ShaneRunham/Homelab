@@ -3,7 +3,7 @@
 Opens the PS5 window + OBS, goes live, switches scenes, replay, sound, music, Twitch title/category, ends the stream.
 Listens on 127.0.0.1 only; `tailscale serve` publishes it to the tailnet. Twitch uses its own token (scope
 channel:manage:broadcast, approved from the phone, kept in ~/.config/stream-remote/), separate from the chat bot's on OVH."""
-import asyncio, importlib.util, json, os, re, subprocess, time
+import asyncio, base64, importlib.util, itertools, json, os, re, subprocess, time
 from pathlib import Path
 
 import aiohttp
@@ -81,6 +81,13 @@ def game():
     return json.loads(m[1]) if m else ""
 
 
+async def ps5_window():
+    """The PS5 window's id. kdotool misses an open window about 1 time in 20, so a miss is asked again."""
+    for _ in range(3):
+        if w := await SC.chiaki_window():
+            return w
+
+
 async def connected():
     """chiaki-ng opens its sound only once the PS5 is really streaming; its window appears before that (a loading circle)."""
     return 'application.name = "chiaki-ng"' in (await SC.sh("pactl", "list", "sink-inputs"))[1]
@@ -101,7 +108,7 @@ async def picture(window):
 
 async def status():
     global last_bytes
-    window, ps5 = await asyncio.gather(cached("window", 4, SC.chiaki_window), cached("ps5", 8, lambda: asyncio.to_thread(SC.ps5_state)))
+    window, ps5 = await asyncio.gather(cached("window", 4, ps5_window), cached("ps5", 8, lambda: asyncio.to_thread(SC.ps5_state)))
     s = {"ps5": ps5 == "200", "window": bool(window), "obs": False, "picture": False, "live": False, "game": game(),
          "opening": bool(opening and not opening.done()), "twitch": await cached("twitch", 30, twitch_info)}
     try:
@@ -241,9 +248,12 @@ async def get_ready():
         await asyncio.sleep(8)
         for _ in range(35):
             if await connected():
-                for _ in range(20):    # OBS picks the new window up on its own (capture-keeper)
-                    if await picture(await SC.chiaki_window()):
-                        return
+                for _ in range(40):    # OBS may still be opening; then it picks the PS5 window up on its own (capture-keeper)
+                    try:
+                        if await picture(await ps5_window()):
+                            return
+                    except Oops:
+                        pass
                     await asyncio.sleep(1.5)
                 connect["note2"] = "The PS5 is connected but OBS can't see it. Wait a moment, then tap Check."
                 return
@@ -267,7 +277,7 @@ async def a_open(d):
 async def a_live(d):
     if (await OBS.req("GetStreamStatus"))["outputActive"]:
         return
-    if not await picture(await SC.chiaki_window()):
+    if not await picture(await ps5_window()):
         raise Oops("OBS can't see the PS5 yet. Wait 10 seconds and try again.")
     if (await OBS.req("GetCurrentProgramScene"))["currentProgramSceneName"] == "Starting Soon":   # start its countdown again
         await OBS.req("PressInputPropertiesButton", inputName="Starting Soon graphic", propertyName="refreshnocache")
@@ -361,7 +371,7 @@ async def guard(req, handler):
     if req.host not in HOSTS or (req.method == "POST" and req.headers.get("X-Remote") != "1"):
         raise web.HTTPForbidden()
     r = await handler(req)
-    if req.path == "/" or req.path.startswith("/api"):
+    if not r.prepared and (req.path == "/" or req.path.startswith("/api")):
         r.headers["Cache-Control"] = "no-store"
     return r
 
@@ -390,14 +400,73 @@ async def state(req):
     return web.json_response(s)
 
 
-async def shot(req):
-    import base64
-    try:
-        cur = (await OBS.req("GetCurrentProgramScene"))["currentProgramSceneName"]
-        r = await OBS.req("GetSourceScreenshot", sourceName=cur, imageFormat="jpg", imageWidth=640, imageHeight=360, imageCompressionQuality=65)
-        return web.Response(body=base64.b64decode(r["imageData"].split(",", 1)[1]), content_type="image/jpeg")
-    except (Oops, TypeError, KeyError):
-        raise web.HTTPServiceUnavailable()
+class Feed:
+    """The moving preview: one grabber shared by every open page, on its own OBS connection so the buttons never wait for it.
+    Runs only while a page is watching."""
+    FPS = 30
+
+    def __init__(self):
+        self.viewers, self.task, self.new, self.jpg, self.n = 0, None, asyncio.Condition(), b"", 0
+
+    async def grab(self):
+        obs, scene, t = Obs(), None, time.monotonic()
+        try:
+            for i in itertools.count():
+                try:
+                    if i % 5 == 0:
+                        scene = (await obs.req("GetCurrentProgramScene"))["currentProgramSceneName"]
+                    r = await obs.req("GetSourceScreenshot", sourceName=scene, imageFormat="jpg", imageWidth=960, imageHeight=540, imageCompressionQuality=60)
+                    self.jpg = base64.b64decode(r["imageData"].split(",", 1)[1])
+                    self.n += 1
+                    async with self.new:
+                        self.new.notify_all()
+                except (Oops, TypeError, KeyError):   # OBS closed or still starting
+                    await asyncio.sleep(1)
+                t = max(t + 1 / self.FPS, time.monotonic())
+                await asyncio.sleep(t - time.monotonic())
+        finally:
+            await obs.drop()
+
+    async def video(self, req):
+        """A websocket of JPEGs. The page answers each one; at most 3 are on their way, so slow Wi-Fi drops frames instead of lagging."""
+        if req.headers.get("Origin", "").split("//")[-1] not in HOSTS:
+            raise web.HTTPForbidden()
+        ws = web.WebSocketResponse(heartbeat=10, compress=False)
+        await ws.prepare(req)
+        room = asyncio.Semaphore(3)
+
+        async def send():
+            seen = 0
+            while True:
+                await room.acquire()
+                async with self.new:
+                    await self.new.wait_for(lambda: self.n != seen)
+                    seen, jpg = self.n, self.jpg
+                await ws.send_bytes(jpg)
+
+        self.viewers += 1
+        if self.viewers == 1:
+            self.task = asyncio.create_task(self.grab())
+        sender = asyncio.create_task(send())
+        OPEN.add(ws)
+        try:
+            async for _ in ws:
+                room.release()
+        finally:
+            OPEN.discard(ws)
+            sender.cancel()
+            self.viewers -= 1
+            if not self.viewers:
+                self.task.cancel()
+        return ws
+
+
+FEED, OPEN = None, set()
+
+
+async def hang_up(app):
+    for ws in list(OPEN):   # otherwise a restart waits for the tablet to leave
+        await ws.close()
 
 
 MUSIC = {"GET": {"state", "library", "search"}, "POST": {"play", "queue", "cmd"}}
@@ -442,9 +511,12 @@ async def session(app):
 
 
 def make_app():
+    global FEED
+    FEED = Feed()
     app = web.Application(middlewares=[guard])
     app.cleanup_ctx.append(session)
-    app.add_routes([web.get("/", file("index.html")), web.get("/api/state", state), web.get("/api/shot", shot), web.post("/api/do/{name}", do),
+    app.on_shutdown.append(hang_up)
+    app.add_routes([web.get("/", file("index.html")), web.get("/api/state", state), web.get("/api/video", FEED.video), web.post("/api/do/{name}", do),
                     web.get("/api/music/{name}", music, allow_head=False), web.post("/api/music/{name}", music),
                     web.get("/art/{name}", art), web.get("/manifest.json", manifest)] + [web.get("/" + n, file(n)) for n in ("Oswald.ttf", "Inter-latin.woff2", "logo-256.png")])
     return app

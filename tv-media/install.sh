@@ -1,5 +1,5 @@
 #!/bin/bash
-# Share the films and series with Kodi on the LG TV, read-only.
+# Share the films and series with Kodi on the LG TV and the Fire TV 4K Max, read-only.
 # Run: sudo ~/homelab/tv-media/install.sh      Undo: sudo ~/homelab/tv-media/install.sh --undo
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
@@ -7,7 +7,7 @@ CONF=/etc/samba/smb.conf
 OWNER=shanerunham
 ENVF=/home/$OWNER/homelab/tv-media/.env
 MEDIA=/mnt/storage/media
-TV=192.168.0.108
+TV="192.168.0.108 192.168.0.120"   # LG TV, Fire TV 4K Max
 mark_b='# >>> tv-media'; mark_e='# <<< tv-media'
 
 if [ "${1:-}" = "--undo" ]; then
@@ -26,7 +26,9 @@ cp -n "$CONF" "$CONF.before-tv-media"
 
 # A login only for the TV: no shell, no home, separate password.
 id koditv &>/dev/null || useradd --system --no-create-home --shell /sbin/nologin koditv
-PW=$(head -c 512 /dev/urandom | tr -dc 'a-km-z2-9' | head -c 16)
+# Keep the existing password on a re-run, or Kodi on the TV would lose access.
+PW=$(sed -n 's/^KODI_SMB_PASS=//p' "$ENVF" 2>/dev/null || true)
+[ -n "$PW" ] || PW=$(head -c 512 /dev/urandom | tr -dc 'a-km-z2-9' | head -c 16)
 printf '%s\n%s\n' "$PW" "$PW" | smbpasswd -s -a koditv >/dev/null
 umask 077; printf 'KODI_SMB_USER=koditv\nKODI_SMB_PASS=%s\n' "$PW" > "$ENVF"
 chown $OWNER: "$ENVF"; chmod 600 "$ENVF"

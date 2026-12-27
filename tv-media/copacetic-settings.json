@@ -1,0 +1,2000 @@
+{
+ "settings": [
+  {
+   "id": "gridview_details_addons",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "background_slideshow_custom_path",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "widget5_content_disabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget8_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "skinshortcuts-sharedmenu",
+   "type": "string",
+   "value": "true"
+  },
+  {
+   "id": "widget5_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "widget4_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "widget7_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_ifco",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_disabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget8_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_disabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "list_prefer_scrolling",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "disable_hidden_menu",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "showcaseview_enabled_favouritesbrowser",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_disabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget7_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "multiart_slideshow",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_djctq",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "sortletter_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "experiment_unwatched_info",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_mpaa",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget9_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_disabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_disabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "zero_transitions",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "showcaseview_enabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget1_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "SkinShortcuts-FullMenu",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget7_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "showcaseview_enabled_pictures",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "globalsearch_disabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "home_background_override_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "background_label_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "secondary_list_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_nextup",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget3_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_disabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget9_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "crop_clearlogos",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "run_set_default",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "showcaseview_enabled_addons",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_disabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "gridview_enabled_addons",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "billboardview_enabled_addons",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "stripview_enabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget6_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "quick_transitions",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_kijkwijzer",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_eirin",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "shutdownmenu_shortcut",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_latestmovies",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget9_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "home_screensaver_clearlogo_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_disabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_fsk",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget7_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "stripview_enabled_pictures",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "gridview_enabled_pictures",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "billboardview_enabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget5_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_chvrs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_bbfc",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "kiosk_mode",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_favourites",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_latestmovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_randomalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_likedsongs",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "gridview_enabled_favouritesbrowser",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_content_latesttvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "colorise_flags",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "home_screensaver_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget9_content_randomtvshows",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "experiment_gridview_fanart_pictures",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget5_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_randommovies",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget6_content_latestalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget8_content_recentalbums",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "stripview_enabled_favouritesbrowser",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget2_autoscroll",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "stripview_enabled_addons",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "time_widget_persistent",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widgets_enabled",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget4_content_inprogress",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "music_player_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget3_trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "trailer_autoplay",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget4_content_latesttvshows",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget2_content_custom",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_nextup",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "preferred_rating_acb",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "list_ken_burns_effect",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "unwatched_indicator",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "experiment_listview_prefer_landscape",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "list_prefer_keyart",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "gridview_altwatchedstatus_enabled",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "experiment_parentdir_ifemptycontainer",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "visualisation_disable_background",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "infoscreens_prefer_keyart",
+   "type": "boolean",
+   "value": false
+  },
+  {
+   "id": "widget1_content_inprogress",
+   "type": "boolean",
+   "value": true
+  },
+  {
+   "id": "widget8_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "showcaseview_display_tvshows",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "osd_background_brightness",
+   "type": "string",
+   "value": "25"
+  },
+  {
+   "id": "stripview_flags_sets",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_details_episodes",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "billboardview_details_programs_files",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "globalsearch_movies_limit",
+   "type": "string",
+   "value": "30"
+  },
+  {
+   "id": "widget2_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "stripview_display_programs_files",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "trailer_autoplay_tvshows_enabled",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "widget9_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "showcaseview_logo_movies",
+   "type": "string",
+   "value": "On"
+  },
+  {
+   "id": "widget6_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "billboardview_details_seasons",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "billboardview_flags_tvshows",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "showcaseview_details_episodes",
+   "type": "string",
+   "value": "All_Side"
+  },
+  {
+   "id": "stripview_details_images",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "widget4_display",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "billboardview_details_musicvideos",
+   "type": "string",
+   "value": "Title"
+  },
+  {
+   "id": "stripview_logo_movies",
+   "type": "string",
+   "value": "On"
+  },
+  {
+   "id": "multiart_interval",
+   "type": "string",
+   "value": "4"
+  },
+  {
+   "id": "widget8_display",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "gridview_display_seasons",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "stripview_flags_episodes",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_details_addons",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "listview_display_tvshows",
+   "type": "string",
+   "value": "Background"
+  },
+  {
+   "id": "billboardview_details_tvshows",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "widget6_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "widget4_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "widget8_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "stripview_flags_movies",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_details_programs_folders",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "billboardview_flags_sets",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "stripview_display_seasons",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "widget2_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "trailer_autoplay_movies_enabled",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "widget7_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "widget5_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "widget4_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "gridview_details_seasons",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "globalsearch_artists_limit",
+   "type": "string",
+   "value": "30"
+  },
+  {
+   "id": "billboardview_flags_seasons",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_display_movies",
+   "type": "string",
+   "value": "Background"
+  },
+  {
+   "id": "widget3_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "widget6_display",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "widget3_display",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "globalsearch_episodes_limit",
+   "type": "string",
+   "value": "30"
+  },
+  {
+   "id": "widget4_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "widget1_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "listview_flags_seasons",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "widget7_display",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "billboardview_details_sets",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_display_sets",
+   "type": "string",
+   "value": "Background"
+  },
+  {
+   "id": "listview_flags_episodes",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "widget2_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "billboardview_flags_programs_files",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "billboardview_logo_artists",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "listview_details_sets",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "showcaseview_details_seasons",
+   "type": "string",
+   "value": "TitleAndInfo_Side"
+  },
+  {
+   "id": "stripview_details_addons",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "stripview_display_programs_folders",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "listview_flags_movies",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "stripview_details_artists",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "showcaseview_details_addons",
+   "type": "string",
+   "value": "TitleAndInfo_Overlay"
+  },
+  {
+   "id": "stripview_details_sets",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_details_musicvideos",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "gridview_details_movies",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "stripview_logo_tvshows",
+   "type": "string",
+   "value": "On"
+  },
+  {
+   "id": "widget9_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "widget7_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "showcaseview_flags_tvshows",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "widget7_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "showcaseview_details_movies",
+   "type": "string",
+   "value": "All_Side"
+  },
+  {
+   "id": "showcaseview_details_programs_folders",
+   "type": "string",
+   "value": "All_Side"
+  },
+  {
+   "id": "showcaseview_flags_episodes",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "gridview_size",
+   "type": "string",
+   "value": "Large"
+  },
+  {
+   "id": "stripview_details_movies",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "billboardview_logo_sets",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "stripview_details_programs_folders",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "gridview_details_artists",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "listview_details_movies",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "billboardview_flags_movies",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "billboardview_flags_episodes",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "widget3_view",
+   "type": "string",
+   "value": "Billboard"
+  },
+  {
+   "id": "showcaseview_details_programs_files",
+   "type": "string",
+   "value": "All_Side"
+  },
+  {
+   "id": "showcaseview_display_programs_files",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "listview_details_programs_files",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "widget2_display",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "showcaseview_logo_tvshows",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "listview_display_albums",
+   "type": "string",
+   "value": "Thumbnails"
+  },
+  {
+   "id": "listview_flags_sets",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "gridview_display_movies",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "widget4_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "globalsearch_tvshows_limit",
+   "type": "string",
+   "value": "30"
+  },
+  {
+   "id": "listview_display_episodes",
+   "type": "string",
+   "value": "Background"
+  },
+  {
+   "id": "billboardview_logo_movies",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "stripview_logo_sets",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "listview_details_albums",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "showcaseview_display_movies",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "widget5_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "widget8_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "showcaseview_details_images",
+   "type": "string",
+   "value": "TitleAndInfo_Overlay"
+  },
+  {
+   "id": "billboardview_details_movies",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "billboardview_details_artists",
+   "type": "string",
+   "value": "Title"
+  },
+  {
+   "id": "stripview_details_programs_files",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "gridview_details_musicvideos",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "background_high_threshold",
+   "type": "string",
+   "value": "440"
+  },
+  {
+   "id": "stripview_logo_programs_files",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "trailer_autoplay_interval",
+   "type": "string",
+   "value": "3"
+  },
+  {
+   "id": "showcaseview_details_albums",
+   "type": "string",
+   "value": "TitleAndInfo_Overlay"
+  },
+  {
+   "id": "gridview_details_sets",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "gridview_display_programs_files",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "widget9_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "listview_details_images",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "globalsearch_albums_limit",
+   "type": "string",
+   "value": "30"
+  },
+  {
+   "id": "widget6_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "listview_flags_programs_files",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "stripview_display_artists",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "listview_details_songs",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "background_opacity",
+   "type": "string",
+   "value": "75"
+  },
+  {
+   "id": "widget2_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "listview_details_artists",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "widget3_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "showcaseview_flags_seasons",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_display_seasons",
+   "type": "string",
+   "value": "Background"
+  },
+  {
+   "id": "listview_details_tvshows",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "listview_display_songs",
+   "type": "string",
+   "value": "Thumbnails"
+  },
+  {
+   "id": "billboardview_details_episodes",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "stripview_details_seasons",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "stripview_logo_artists",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "gridview_details_programs_files",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "showcaseview_logo_artists",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "gridview_display_artists",
+   "type": "string",
+   "value": "Square"
+  },
+  {
+   "id": "stripview_flags_programs_files",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "showcaseview_logo_sets",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "widget5_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "gridview_display_tvshows",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "stripview_details_episodes",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_details_seasons",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "stripview_display_tvshows",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "widget7_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "widget1_display",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "showcaseview_flags_sets",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "gridview_display_programs_folders",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "stripview_display_sets",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "widget7_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "stripview_details_musicvideos",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "widget1_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "widget8_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "visualisation_layout",
+   "type": "string",
+   "value": "Small"
+  },
+  {
+   "id": "listview_display_artists",
+   "type": "string",
+   "value": "Background"
+  },
+  {
+   "id": "gridview_display_images",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "script-upnext_artwork",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "globalsearch_songs_limit",
+   "type": "string",
+   "value": "30"
+  },
+  {
+   "id": "gridview_details_episodes",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "stripview_display_albums",
+   "type": "string",
+   "value": "Square"
+  },
+  {
+   "id": "user_defined_accent_color",
+   "type": "string",
+   "value": "ff8ab4f8"
+  },
+  {
+   "id": "showcaseview_display_seasons",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "time_widget",
+   "type": "string",
+   "value": "Clock"
+  },
+  {
+   "id": "stripview_flags_seasons",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "widget9_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "showcaseview_details_tvshows",
+   "type": "string",
+   "value": "All_Side"
+  },
+  {
+   "id": "widget9_display",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "showcaseview_display_programs_folders",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "background_brightness",
+   "type": "string",
+   "value": "33"
+  },
+  {
+   "id": "gridview_details_images",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "background_interval",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "gridview_details_albums",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "background_slideshow",
+   "type": "string",
+   "value": "Movies"
+  },
+  {
+   "id": "widget2_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "widget1_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "widget3_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "widget6_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "stripview_details_albums",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "theme",
+   "type": "string",
+   "value": "Dark"
+  },
+  {
+   "id": "billboardview_logo_programs_files",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "addonbroken",
+   "type": "string",
+   "value": "off"
+  },
+  {
+   "id": "widget6_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "billboardview_logo_tvshows",
+   "type": "string",
+   "value": "Off"
+  },
+  {
+   "id": "gridview_details_tvshows",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "showcaseview_details_sets",
+   "type": "string",
+   "value": "All_Side"
+  },
+  {
+   "id": "stripview_display_movies",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "gridview_display_sets",
+   "type": "string",
+   "value": "Fanart"
+  },
+  {
+   "id": "stripview_details_tvshows",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_flags_tvshows",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "widget9_view",
+   "type": "string",
+   "value": "Strip"
+  },
+  {
+   "id": "stripview_flags_tvshows",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_display_musicvideos",
+   "type": "string",
+   "value": "Background"
+  },
+  {
+   "id": "widget1_custom_sortmethod",
+   "type": "string",
+   "value": "name"
+  },
+  {
+   "id": "background_low_threshold",
+   "type": "string",
+   "value": "65"
+  },
+  {
+   "id": "widget5_custom_sortorder",
+   "type": "string",
+   "value": "ascending"
+  },
+  {
+   "id": "infoscreen_brightness",
+   "type": "string",
+   "value": "50"
+  },
+  {
+   "id": "widget1_custom_sortmethod_label",
+   "type": "string",
+   "value": "Name"
+  },
+  {
+   "id": "showcaseview_details_artists",
+   "type": "string",
+   "value": "TitleAndInfo_Overlay"
+  },
+  {
+   "id": "gridview_display_albums",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "gridview_details_programs_folders",
+   "type": "string",
+   "value": "TitleAndInfo"
+  },
+  {
+   "id": "showcaseview_flags_movies",
+   "type": "string",
+   "value": "All"
+  },
+  {
+   "id": "listview_display_plugin_empty",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "showcaseview_display_sets",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "widget5_display",
+   "type": "string",
+   "value": "Posters"
+  },
+  {
+   "id": "widget3_custom_limit",
+   "type": "string",
+   "value": "20"
+  },
+  {
+   "id": "listview_display_programs_files",
+   "type": "string",
+   "value": "Thumbnails"
+  },
+  {
+   "id": "showcaseview_flags_programs_files",
+   "type": "string",
+   "value": ""
+  },
+  {
+   "id": "gridview_enabled",
+   "type": "boolean",
+   "value": false
+  }
+ ],
+ "skin": "skin.copacetic"
+}

@@ -9,7 +9,7 @@ warn() { printf '  \e[33mWARN\e[0m  %s\n' "$*"; }
 fail() { printf '  \e[31mBAD\e[0m   %s\n' "$*"; bad=$((bad+1)); }
 
 echo "== Services, backup, disks"
-for u in homelab-bot syncthing app-dev.lizardbyte.app.Sunshine; do
+for u in claude-chat-ping syncthing app-dev.lizardbyte.app.Sunshine; do
   systemctl --user is-active --quiet "$u" && ok "$u running" || fail "$u not running (systemctl --user status $u)"
 done
 # DPGS bot: disabled here = the PC is the fallback (bot runs on the server in dpgs-vps/ovh-ip); rollback-to-pc.sh enables it

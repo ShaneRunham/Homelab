@@ -6,11 +6,8 @@ set -uo pipefail
 DISCORD_WEBHOOK_URL=''
 [ -r /home/shanerunham/homelab/alerts.env ] && . /home/shanerunham/homelab/alerts.env
 
-send() {
-  [ -n "$DISCORD_WEBHOOK_URL" ] || { echo "No Discord webhook in alerts.env" >&2; return 1; }
-  local payload
-  payload=$(python3 -c 'import json, sys; print(json.dumps({"content": sys.argv[1][:1900]}))' "$1")  # no @mention: the bot sees the failed run and HA alerts the phone; this post is the log
-  curl -fsS -m 15 --retry 3 -o /dev/null -H 'Content-Type: application/json' -d "$payload" "$DISCORD_WEBHOOK_URL"
+send() { # DM Shane (the #alerts webhook died with the Hideout server, 31 Dec 2026)
+  python3 /home/shanerunham/homelab/discord-bot/ping_shane.py "$1" >/dev/null
 }
 
 if [ "${1:-}" = --test ]; then

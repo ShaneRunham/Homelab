@@ -1,3 +1,4 @@
 .env
 messages.jsonl
 locks.json
+.ping-cursor

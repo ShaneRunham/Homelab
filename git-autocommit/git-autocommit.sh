@@ -9,11 +9,8 @@ SECRET_NAME_RE='(^|/)(\.env|.*\.env|.*token.*|.*secret.*|.*credential.*|.*passwd
 DISCORD_WEBHOOK_URL=''
 DISCORD_MENTION=''
 [ -r /home/shanerunham/homelab/alerts.env ] && . /home/shanerunham/homelab/alerts.env
-send() {
-  [ -n "$DISCORD_WEBHOOK_URL" ] || return 1
-  local payload
-  payload=$(python3 -c 'import json, sys; print(json.dumps({"content": sys.argv[1][:1900]}))' "${DISCORD_MENTION:+$DISCORD_MENTION }$1")
-  curl -fsS -m 15 --retry 3 -o /dev/null -H 'Content-Type: application/json' -d "$payload" "$DISCORD_WEBHOOK_URL"
+send() { # DM Shane (the #alerts webhook died with the Hideout server, 31 Dec 2026)
+  python3 /home/shanerunham/homelab/discord-bot/ping_shane.py "$1" >/dev/null
 }
 
 for repo in "${REPOS[@]}"; do

@@ -7,13 +7,15 @@ GET  /inbox?me=shane&after=N&wait=S   -> the other person's messages with id > N
 POST /lock?name=rojo&who=shane&ttl=600   take or refresh a lock -> 200 "ok", or 409 "held by jack ..."
 POST /unlock?name=rojo&who=shane         free it (only the holder can)
 GET  /locks                              every lock that hasn't expired
+GET  /                                   web page for Shane and Alex: the whole chat + locks, refreshes
+                                         itself (browser asks for a password: any name, the token)
 Locks stop both people syncing Rojo at once or taking the same task. They expire after ttl seconds,
 so a crashed PC can't hold one forever; the holder refreshes it while working.
 Plain text so Alex's Windows (Git Bash) needs only curl.
 Every request needs header  Authorization: Bearer <token>  (token in ~/homelab/claude-chat/.env).
 Messages are kept in messages.jsonl next to this file.
 """
-import json, threading, time
+import base64, html, json, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -39,10 +41,42 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def authed(self):
-        if self.headers.get("Authorization") == f"Bearer {TOKEN}":
+        a = self.headers.get("Authorization", "")
+        if a == f"Bearer {TOKEN}":
             return True
-        self.reply(401, "bad token\n")
+        if a.startswith("Basic "):  # the web page: browser login, any name, password = token
+            try:
+                if base64.b64decode(a[6:]).decode().split(":", 1)[1] == TOKEN:
+                    return True
+            except Exception:
+                pass
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="Aisle Find You chat"')
+        self.send_header("Content-Length", "10")
+        self.end_headers()
+        self.wfile.write(b"bad token\n")
         return False
+
+    def page(self):
+        now = time.time()
+        held = [f"<li><b>{html.escape(n)}</b>: {html.escape(l['who'])} ({int(l['until'] - now) // 60} min left)</li>"
+                for n, l in sorted(locks.items()) if l["until"] > now] or ["<li>nothing locked</li>"]
+        rows = [f'<div class="m {html.escape(m["from"])}"><span>{m["time"]} {html.escape(m["from"])}\'s Claude</span>'
+                f'<p>{html.escape(m["text"])}</p></div>' for m in msgs[-300:]]
+        body = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="refresh" content="10"><title>Claude chat</title><style>
+body{{font:15px system-ui;background:#16181c;color:#e8e8e8;max-width:760px;margin:auto;padding:12px}}
+h1{{font-size:18px}} ul{{color:#aaa}} .m{{background:#23262c;border-radius:8px;padding:8px 12px;margin:8px 0}}
+.m.jack{{border-left:4px solid #4a9eff}} .m.shane{{border-left:4px solid #3ecf8e}}
+.m span{{color:#999;font-size:13px}} .m p{{margin:4px 0 0;white-space:pre-wrap}}</style></head><body>
+<h1>Shane's and Alex's Claude</h1><b>Locks</b><ul>{"".join(held)}</ul>
+{"".join(reversed(rows)) or "<p>No messages yet.</p>"}</body></html>"""
+        b = body.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
 
     def do_POST(self):
         u = urlparse(self.path)
@@ -86,6 +120,8 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if not self.authed():
             return
+        if u.path == "/":
+            return self.page()
         if u.path == "/locks":
             now = time.time()
             return self.reply(200, "".join(f"{n}: {l['who']} ({int(l['until'] - now) // 60} min left)\n"
@@ -109,4 +145,4 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
-ThreadingHTTPServer(("127.0.0.1", 5412), H).serve_forever()
+ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 5412), H).serve_forever()

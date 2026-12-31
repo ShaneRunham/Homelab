@@ -2,13 +2,10 @@
 # Pulls newer images within the major versions set in compose.yaml and recreates any changed containers.
 set -euo pipefail
 
-# Report the result to the Uptime Kuma push monitor, which alerts on "down" or on no report for a day.
-UPDATE_PUSH_URL=''
-[ -r /home/shanerunham/homelab/alerts.env ] && . /home/shanerunham/homelab/alerts.env
+# Failures DM Shane on Discord (Uptime Kuma, which got the old reports, was removed 2026-12-10); success stays quiet.
 push() {
-  [ -n "$UPDATE_PUSH_URL" ] || return 0
-  curl -fsS -m 10 --retry 12 --retry-delay 5 --retry-all-errors -o /dev/null -G "$UPDATE_PUSH_URL" \
-    --data-urlencode "status=$1" --data-urlencode "msg=$2" || true
+  [ "$1" = down ] && python3 /home/shanerunham/homelab/discord-bot/ping_shane.py "$(hostname): $2" >/dev/null 2>&1
+  return 0
 }
 trap 'push down "Update failed at line $LINENO"' ERR
 

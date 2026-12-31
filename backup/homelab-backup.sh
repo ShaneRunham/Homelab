@@ -26,13 +26,11 @@ SOURCES=(
 # Things that can be rebuilt, left out of the copy.
 EXCLUDES=(--exclude=node_modules/)
 
-# Optional push monitor (BACKUP_PUSH_URL in alerts.env; empty since Uptime Kuma was removed 2026-12-10).
-BACKUP_PUSH_URL=''
 [ -r "$ALERTS" ] && . "$ALERTS"
+# Failures DM Shane on Discord (Uptime Kuma, which got the old reports, was removed 2026-12-10); success stays quiet.
 push() {
-  [ -n "$BACKUP_PUSH_URL" ] || return 0
-  curl -fsS -m 10 --retry 12 --retry-delay 5 --retry-all-errors -o /dev/null -G "$BACKUP_PUSH_URL" \
-    --data-urlencode "status=$1" --data-urlencode "msg=$2" || true
+  [ "$1" = down ] && python3 /home/shanerunham/homelab/discord-bot/ping_shane.py "$(hostname): $2" >/dev/null 2>&1
+  return 0
 }
 trap 'push down "Backup failed at line $LINENO"' ERR
 

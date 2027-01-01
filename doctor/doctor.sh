@@ -27,8 +27,12 @@ if [[ -e $latest ]]; then
   age=$(( ($(date +%s) - $(stat -c %Y "$(readlink -f "$latest")")) / 3600 ))
   [[ $age -le 26 ]] && ok "last backup ${age} h ago" || fail "last backup ${age} h ago (journalctl -u homelab-backup)"
 else fail "can't find $latest: is /mnt/storage mounted?"; fi
+# Boot SSD's SATA port, found at run time (letters and ports change when drives move, e.g. 2027-01-01)
+ssd=$(lsblk -no PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')" 2>/dev/null | head -1)
+ssd_ata=$(readlink -f "/sys/block/$ssd" 2>/dev/null | grep -oE 'ata[0-9]+' | head -1)
+ssd_host=$(readlink -f "/sys/block/$ssd" 2>/dev/null | grep -oE 'host[0-9]+' | head -1)
 sata=$(journalctl _TRANSPORT=kernel --since -24h -g 'ata[0-9]+: SError' -q --no-pager 2>/dev/null | grep -c ' kernel: ata')
-[[ $sata -eq 0 ]] && ok "no SATA link errors in 24 h" || warn "$sata SATA link error line(s) in 24 h (ata5 = boot SSD: check its cable)"
+[[ $sata -eq 0 ]] && ok "no SATA link errors in 24 h" || warn "$sata SATA link error line(s) in 24 h (boot SSD $ssd = ${ssd_ata:-?}: check its cable)"
 systemctl is-failed --quiet homelab-smart-check.service && fail "last disk-health check failed (journalctl -u homelab-smart-check)" \
   || ok "disk-health check not failing"
 
@@ -59,8 +63,8 @@ aer=$(grep -oP 'TOTAL_ERR_COR \K\d+' /sys/bus/pci/devices/0000:03:00.0/aer_dev_c
 if [[ -z $aer ]]; then warn "can't read the Wi-Fi card's PCIe error count"
 elif [[ $aer -eq 0 ]]; then ok "Wi-Fi card PCIe errors: 0 this boot"
 else warn "Wi-Fi card PCIe errors: $aer this boot (pcie_aspm=off should keep this at 0)"; fi
-lpm=$(cat /sys/class/scsi_host/host4/link_power_management_policy 2>/dev/null)
-echo "  info  boot SSD link power policy (host4): ${lpm:-?}"
+lpm=$(cat "/sys/class/scsi_host/$ssd_host/link_power_management_policy" 2>/dev/null)
+echo "  info  boot SSD $ssd link power policy (${ssd_ata:-?}/${ssd_host:-?}): ${lpm:-?}"
 
 echo "== Sunshine"
 bin=$(readlink -f "$(command -v sunshine)" 2>/dev/null)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the stream-only helpers (nowplaying, stream-levels, Twitch pushers, capture-keeper) only while OBS is open
+
+[Service]
+ExecStart=%h/homelab/stream-helpers/obs-watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

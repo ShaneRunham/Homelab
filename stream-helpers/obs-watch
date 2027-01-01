@@ -1,0 +1,16 @@
+#!/bin/bash
+# Runs the stream-only helpers only while OBS is open (2027-01-01). They used to run 24/7:
+# stream-levels did an FFT on the audio every 50 ms and nowplaying polled Brave every 2 s,
+# keeping PipeWire busy even with no stream. OBS opened any way (stream-start, the tablet,
+# by hand for clips) starts them within 5 s; closing OBS stops them.
+# Undo: systemctl --user disable --now obs-watch; systemctl --user enable --now $SVCS
+SVCS="nowplaying stream-levels twitch-alerts-pull twitch-np-push capture-keeper"
+on=1   # so the first pass stops them if OBS isn't open
+while true; do
+  if pgrep -x obs >/dev/null; then
+    [ -z "$on" ] && systemctl --user start $SVCS && on=1
+  elif [ -n "$on" ]; then
+    systemctl --user stop $SVCS; on=
+  fi
+  sleep 5
+done

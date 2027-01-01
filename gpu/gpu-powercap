@@ -1,0 +1,14 @@
+#!/bin/bash
+# Caps an RX 470/480/570/580's power limit to PCT % of its default. Run at boot by gpu-powercap.service.
+# Skips every other card, so it is safe to leave installed. Test without changes: DRYRUN=1 IDS=0x665f gpu-powercap
+PCT=${PCT:-85}; IDS=${IDS:-"0x67df 0x6fdf"}
+for c in /sys/class/drm/card*; do
+  [[ $(basename "$c") == *-* ]] && continue            # skip connectors like card1-HDMI-A-1
+  d=$c/device; [[ $(cat "$d/vendor" 2>/dev/null) == 0x1002 ]] || continue
+  [[ " $IDS " == *" $(cat "$d/device") "* ]] || { echo "gpu-powercap: $(basename "$c") $(cat "$d/device") is not an RX 580, skipped"; continue; }
+  for _ in $(seq 30); do h=$(ls -d "$d"/hwmon/hwmon* 2>/dev/null | head -1); [[ -e $h/power1_cap ]] && break; sleep 1; done
+  def=$(cat "$h/power1_cap_default" 2>/dev/null || cat "$h/power1_cap_max")
+  cap=$(( def * PCT / 100 ))
+  if [[ -n $DRYRUN ]]; then echo "gpu-powercap: would set $(basename "$c") to $((cap/1000000)) W (default $((def/1000000)) W, now $(( $(cat "$h/power1_cap")/1000000 )) W)"
+  else echo "$cap" > "$h/power1_cap" && echo "gpu-powercap: $(basename "$c") capped at $((cap/1000000)) W (default $((def/1000000)) W)"; fi
+done

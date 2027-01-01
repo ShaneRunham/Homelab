@@ -15,4 +15,4 @@ done
 echo "== Vulkan: $(vulkaninfo --summary 2>/dev/null | grep -m1 deviceName | cut -d= -f2)"
 echo "== Video (VA-API):"; vainfo 2>/dev/null | grep -E 'VAProfile(H264High|HEVCMain|HEVCMain10|AV1)' | sed 's/^ */   /'
 echo "== Crashes this boot: $(journalctl -b --no-pager -q | grep -cE 'CS has been rejected|amdgpu.*(ring .* timeout|GPU reset)')"
-systemctl is-enabled gpu-powercap.service &>/dev/null && echo "== gpu-powercap: $(journalctl -u gpu-powercap -b --no-pager -q -o cat | tail -1)" || echo "== gpu-powercap.service not installed (sudo ~/homelab/gpu/install.sh)"
+systemctl is-enabled gpu-powercap.service &>/dev/null && echo "== gpu-powercap: $(journalctl -u gpu-powercap -b --no-pager -q -o cat | grep "^gpu-powercap:" | tail -1)" || echo "== gpu-powercap.service not installed (sudo ~/homelab/gpu/install.sh)"
